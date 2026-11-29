@@ -1,3 +1,9 @@
+spring:
+  datasource:
+    hikari:
+      pool-name: moadream-production
+      maximum-pool-size: 10
+      connection-timeout: 3000 # ms
 springdoc:
   api-docs:
     enabled: false

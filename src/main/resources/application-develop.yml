@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    hikari:
+      pool-name: moadream-develop
+      maximum-pool-size: 5
+      connection-timeout: 3000 # ms

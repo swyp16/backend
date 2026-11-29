@@ -19,7 +19,7 @@
 
 ## 승격 (`develop` → `production` → `main`)
 
-- 배포는 `develop` → `production` PR, 그다음 `production` → `main` PR로 한다. 배포할 때 `production`에 태그 `v{YYYYMMDD}-{짧은 해시}`를 단다.
+- 승격은 `develop` → `production` PR, 그다음 `production` → `main` PR로 한다.
 - 제목은 `Develop to production`, `Production to main`으로 고정하고, 본문은 승격 템플릿(`.github/PULL_REQUEST_TEMPLATE/promotion.md`)을 채운다. 아래 링크로 열면 제목과 템플릿이 채워진다.
   - [Develop to production](https://github.com/swyp16/backend/compare/production...develop?expand=1&template=promotion.md&title=Develop%20to%20production)
   - [Production to main](https://github.com/swyp16/backend/compare/main...production?expand=1&template=promotion.md&title=Production%20to%20main)
@@ -40,6 +40,18 @@
   git push --force-with-lease origin hotfix/14-60
   ```
 
+## 배포
+
+- `develop`·`production`에 반영되면 CI의 `check`가 통과한 뒤 `deploy-{브랜치}` 잡이 같은 이름의 서버에 배포한다(`.github/workflows/ci.yml`).
+  - 이미지는 GHCR `ghcr.io/swyp16/backend`에 `{브랜치}`, `{커밋 해시}` 태그로 올리고, 서버는 커밋 해시 태그로 바꾼다.
+  - 서버의 컨테이너를 바꾼 뒤 `/actuator/health`가 UP이 될 때까지 2분 기다린다. UP이 되지 않으면 잡이 실패한다. 이전 버전으로 되돌리지 않는다.
+  - 같은 브랜치에 연달아 push하면 최신 커밋만 배포된다.
+- 되돌리려면 이전에 성공한 실행의 `deploy-{브랜치}` 잡을 다시 돌린다.
+- 서버의 환경변수는 오너가 관리한다. 새 설정이 생기면 승격 전에 오너에게 알린다.
+- `production` 배포가 성공하면 배포 잡이 태그 `v{YYYYMMDD}-{짧은 해시}`(한국 날짜)를 단다.
+- `/ff` 봇은 승격 PR에서 head 브랜치의 배포 체크(`deploy-develop`, `deploy-production`)도 본다. 배포되지 않은 커밋은 다음 브랜치로 승격되지 않는다.
+
 ## 알림
 
-- 디스코드 알림은 PR 생성, `develop`·`production`·`main` 반영, `v*` 태그 생성 때 간다(`.github/workflows/discord.yml`, 시크릿 `DISCORD_WEBHOOK_URL`).
+- 디스코드 알림은 PR 생성, `develop`·`production`·`main` 반영, `v*` 태그 생성 때 간다(`.github/workflows/discord.yml`, 시크릿 `DISCORD_WEBHOOK_URL`). 배포 잡이 단 태그는 알리지 않는다.
+- `production`의 `deploy` 잡이 끝나면 결과(완료·실패)를 같은 시크릿으로 알린다. `check`가 실패해 배포 잡이 돌지 않으면 알리지 않는다.
