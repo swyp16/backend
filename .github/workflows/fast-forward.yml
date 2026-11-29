@@ -67,7 +67,7 @@ jobs:
           [ "$state" = open ] || fail "열린 PR 이 아니다"
           [ "$head_repo" = "$REPO" ] || fail "같은 저장소의 브랜치만 FF 한다"
           if [ "$head>$base" = "develop>production" ] || [ "$head>$base" = "production>main" ]; then
-            kind=promotion; required=$PROMOTION_APPROVALS; need_checks="check"
+            kind=promotion; required=$PROMOTION_APPROVALS; need_checks="check deploy-$head"
           elif printf '%s' "$head" | grep -Eq '^hotfix/[0-9]+-[0-9]+$' && { [ "$base" = production ] || [ "$base" = develop ]; }; then
             kind=hotfix; required=$HOTFIX_APPROVALS; need_checks="check naming CodeRabbit"
           else

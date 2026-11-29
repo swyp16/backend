@@ -26,7 +26,8 @@
 | [0016](0016-branch-commit-pr-naming.md) | 브랜치·커밋·PR 이름에 이슈 키를 넣고, 커밋은 CI가 검사한다 | 확정 | 14-45 |
 | [0017](0017-ci-gradle-cache-and-wrapper-validation.md) | CI의 Gradle 캐시는 setup-java로, wrapper 검증은 gradle/actions v5로 | 확정 | 14-37 |
 | [0018](0018-coderabbit-enforcement.md) | CodeRabbit은 리뷰 완료와 지적 해결까지 강제한다 | 확정 (ruleset 적용은 나중에) | 14-45 |
-| [0019](0019-discord-notification-via-actions.md) | 디스코드 알림은 GitHub 웹훅이 아니라 Actions로 보낸다 | 확정 (production 배포 알림은 CD를 만들 때) | 14-45 |
-| [0020](0020-promotion-fast-forward-bot.md) | 승격은 `/ff` 댓글 봇이 FF로 반영한다 | 확정 (GitHub App 등록, ruleset, 머지 방식 설정은 나중에) | 14-45 |
+| [0019](0019-discord-notification-via-actions.md) | 디스코드 알림은 GitHub 웹훅이 아니라 Actions로 보낸다 | 확정 (production 배포 알림은 0023) | 14-45 |
+| [0020](0020-promotion-fast-forward-bot.md) | 승격은 `/ff` 댓글 봇이 FF로 반영한다 | 확정 (GitHub App 등록, ruleset, 머지 방식 설정은 나중에. 배포 체크와 배포 태그는 0023) | 14-45 |
 | [0021](0021-promotion-pr-title-template-no-coderabbit.md) | 승격 PR은 제목과 템플릿을 고정하고 CodeRabbit 리뷰를 건너뛴다 | 확정 | 14-49 |
 | [0022](0022-hotfix-to-production.md) | 핫픽스는 `hotfix/{이슈 키}` → `production`으로 넣고, 봇이 `develop`에 되합친다 | 확정 (GitHub App 등록과 ruleset 적용은 나중에) | 14-49 |
+| [0023](0023-cd-ghcr-deploy.md) | 배포는 Actions가 GHCR 이미지로 서버 컨테이너를 바꾼다 | 확정 | 14-50 |
