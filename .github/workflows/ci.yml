@@ -76,7 +76,8 @@ jobs:
           set -euo pipefail
           docker compose pull -q
           docker compose up -d
-          for _ in $(seq 40); do
+          end=$((SECONDS + 120))
+          while [ "$SECONDS" -lt "$end" ]; do
             if addr=$(docker compose port app 8080 2> /dev/null) && curl -fs -m 5 -o /dev/null "http://$addr/actuator/health"; then
               docker image prune -af > /dev/null
               echo "health UP"
