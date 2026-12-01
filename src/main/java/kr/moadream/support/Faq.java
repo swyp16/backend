@@ -18,6 +18,9 @@ class Faq extends BaseEntity {
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
+    @Column(nullable = false)
+    private boolean visible = true;
+
     protected Faq() {
     }
 
@@ -27,5 +30,22 @@ class Faq extends BaseEntity {
 
     String getAnswer() {
         return answer;
+    }
+
+    int getDisplayOrder() {
+        return displayOrder;
+    }
+
+    boolean isVisible() {
+        return visible;
+    }
+
+    void updateContent(String question, String answer) {
+        this.question = question;
+        this.answer = answer;
+    }
+
+    void hide() {
+        visible = false;
     }
 }
