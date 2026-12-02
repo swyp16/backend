@@ -1,0 +1,386 @@
+package kr.moadream.auth;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import jakarta.servlet.http.Cookie;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import kr.moadream.TestcontainersConfiguration;
+import kr.moadream.member.MemberService;
+import kr.moadream.member.SocialProvider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AccessTokenResponseClient;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
+import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
+import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.test.context.bean.override.convention.TestBean;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.web.util.UriComponentsBuilder;
+
+@SpringBootTest(properties = "app.cors.allowed-origins=https://front.example.com")
+@AutoConfigureMockMvc
+@Import({TestcontainersConfiguration.class, AuthFlowTest.ProviderStub.class})
+class AuthFlowTest {
+
+    private static final String FRONT = "https://front.example.com";
+    private static final MutableClock CLOCK = new MutableClock();
+
+    @TestBean
+    Clock clock;
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Autowired
+    MemberService memberService;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    static Clock clock() {
+        return CLOCK;
+    }
+
+    @BeforeEach
+    void setUp() {
+        CLOCK.now = Instant.parse("2026-12-02T00:00:00Z");
+        jdbc.update("DELETE FROM refresh_tokens");
+        jdbc.update("DELETE FROM members");
+    }
+
+    @Test
+    void 로그인을_시작하면_제공자로_보낸다() {
+        assertThat(mvc.get().uri("/v1/auth/oauth2/kakao"))
+                .hasStatus(HttpStatus.FOUND)
+                .redirectedUrl()
+                .startsWith("https://kauth.kakao.com/oauth/authorize?")
+                .contains("scope=profile_nickname%20account_email")
+                .contains("redirect_uri=http://localhost/v1/auth/oauth2/callback/kakao");
+    }
+
+    @Test
+    void 없는_제공자는_404다() {
+        assertThat(mvc.get().uri("/v1/auth/oauth2/apple")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void 처음_로그인하면_가입_화면을_거쳐_원래_화면으로_돌아간다() {
+        Started login = startLogin("kakao", "/f/ABC123");
+        String sessionIdBeforeCallback = login.session().getId();
+
+        MvcTestResult callback = callback(login, "kakao", kakaoUser(7L, "유나"));
+        assertThat(callback).hasStatus(HttpStatus.FOUND).redirectedUrl().isEqualTo(FRONT + "/signup");
+        assertThat(callback.getResponse().getCookie(AuthCookies.ACCESS)).isNull();
+        assertThat(login.session().getId()).isNotEqualTo(sessionIdBeforeCallback);
+        assertThat(mvc.get().uri("/v1/members/me").session(login.session())).hasStatus(HttpStatus.UNAUTHORIZED);
+
+        assertThat(mvc.get().uri("/v1/auth/signup").session(login.session()))
+                .hasStatusOk()
+                .bodyJson().isLenientlyEqualTo("{\"name\":\"유나\",\"email\":\"yuna@kakao.com\"}");
+
+        MvcTestResult signup = signup(login.session(), "{\"name\":\" 김유나 \",\"termsAgreed\":true,\"privacyAgreed\":true}");
+        assertThat(signup).hasStatusOk().bodyJson().isLenientlyEqualTo("{\"returnTo\":\"/f/ABC123\"}");
+        assertThat(login.session().isInvalid()).isTrue();
+
+        Cookie access = signup.getResponse().getCookie(AuthCookies.ACCESS);
+        assertThat(access.isHttpOnly()).isTrue();
+        assertThat(access.getSecure()).isTrue();
+        assertThat(mvc.get().uri("/v1/members/me").cookie(access))
+                .hasStatusOk()
+                .bodyJson().isLenientlyEqualTo("{\"name\":\"김유나\",\"email\":\"yuna@kakao.com\"}");
+    }
+
+    @Test
+    void 소셜_이름과_이메일이_없어도_직접_적은_이름으로_가입한다() {
+        Started login = startLogin("kakao", "/");
+        callback(login, "kakao", new DefaultOAuth2User(List.of(), Map.of("id", 8L), "id"));
+
+        assertThat(mvc.get().uri("/v1/auth/signup").session(login.session()))
+                .hasStatusOk()
+                .bodyJson().isEqualTo("{\"name\":\"\",\"email\":null}");
+        assertThat(signup(login.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatusOk();
+        assertThat(jdbc.queryForObject("SELECT email IS NULL FROM members", Boolean.class)).isTrue();
+    }
+
+    @Test
+    void 약관에_동의하지_않으면_회원을_만들지_않는다() {
+        Started login = startLogin("kakao", "/");
+        callback(login, "kakao", kakaoUser(7L, "유나"));
+
+        assertThat(signup(login.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":false}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isZero();
+    }
+
+    @Test
+    void 이름이_비면_가입하지_않는다() {
+        Started login = startLogin("kakao", "/");
+        callback(login, "kakao", kakaoUser(7L, "유나"));
+
+        assertThat(signup(login.session(), "{\"name\":\"  \",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void 소셜_로그인을_거치지_않고_가입할_수_없다() {
+        assertThat(signup(new MockHttpSession(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.code").isEqualTo("LOGIN_REQUIRED");
+    }
+
+    @Test
+    void 가입한_회원은_바로_원래_화면으로_돌아간다() {
+        memberService.join(SocialProvider.KAKAO, "7", null, "유나");
+        Started login = startLogin("kakao", "/f/ABC123");
+
+        MvcTestResult callback = callback(login, "kakao", kakaoUser(7L, "유나"));
+
+        assertThat(callback).hasStatus(HttpStatus.FOUND).redirectedUrl().isEqualTo(FRONT + "/f/ABC123");
+        assertThat(callback.getResponse().getCookie(AuthCookies.ACCESS).getValue()).isNotEmpty();
+        assertThat(callback.getResponse().getCookie(AuthCookies.REFRESH).getPath()).isEqualTo("/v1/auth");
+        assertThat(login.session().isInvalid()).isTrue();
+    }
+
+    @Test
+    void 프론트_화면_경로가_아니면_홈으로_돌아간다() {
+        memberService.join(SocialProvider.KAKAO, "7", null, "유나");
+        Started login = startLogin("kakao", "https://evil.example.com");
+
+        assertThat(callback(login, "kakao", kakaoUser(7L, "유나")))
+                .redirectedUrl().isEqualTo(FRONT + "/");
+    }
+
+    @Test
+    void 소셜_로그인에_실패하면_제공자를_붙여_로그인_화면으로_보낸다() {
+        assertThat(mvc.get().uri("/v1/auth/oauth2/callback/naver?code=x&state=y"))
+                .hasStatus(HttpStatus.FOUND)
+                .redirectedUrl().isEqualTo(FRONT + "/login?error=naver&returnTo=/");
+    }
+
+    @Test
+    void 제공자가_계정_ID를_주지_않으면_로그인_실패로_보낸다() {
+        Started login = startLogin("naver", "/f/ABC123");
+
+        assertThat(callback(login, "naver", new DefaultOAuth2User(List.of(), Map.of("response", Map.of()), "response")))
+                .redirectedUrl().isEqualTo(FRONT + "/login?error=naver&returnTo=/f/ABC123");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isZero();
+    }
+
+    @Test
+    void 연장하면_새_토큰을_주고_바뀐_토큰은_잠시만_받는다() {
+        TokenPair tokens = login();
+
+        MvcTestResult first = refresh(tokens.refreshToken());
+        assertThat(first).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(first.getResponse().getCookie(AuthCookies.REFRESH).getValue()).isNotEqualTo(tokens.refreshToken());
+
+        CLOCK.now = CLOCK.now.plusSeconds(10);
+        assertThat(refresh(tokens.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
+
+        CLOCK.now = CLOCK.now.plusSeconds(30);
+        MvcTestResult reused = refresh(tokens.refreshToken());
+        assertThat(reused).hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.code").isEqualTo("SESSION_EXPIRED");
+        assertThat(reused.getResponse().getCookie(AuthCookies.ACCESS).getMaxAge()).isZero();
+        assertThat(reused.getResponse().getCookie(AuthCookies.REFRESH).getMaxAge()).isZero();
+
+        String rotated = first.getResponse().getCookie(AuthCookies.REFRESH).getValue();
+        assertThat(refresh(rotated)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void 연장_토큰이_없으면_로그인부터_한다() {
+        assertThat(mvc.post().uri("/v1/auth/refresh"))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.code").isEqualTo("LOGIN_REQUIRED");
+    }
+
+    @Test
+    void 연장하지_않고_14일이_지나면_만료된다() {
+        TokenPair tokens = login();
+        CLOCK.now = CLOCK.now.plus(AuthService.REFRESH_TTL);
+
+        assertThat(refresh(tokens.refreshToken()))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.code").isEqualTo("SESSION_EXPIRED");
+    }
+
+    @Test
+    void 로그아웃하면_그_토큰으로_연장할_수_없다() {
+        TokenPair tokens = login();
+
+        MvcTestResult logout = mvc.post().uri("/v1/auth/logout")
+                .cookie(new Cookie(AuthCookies.REFRESH, tokens.refreshToken())).exchange();
+        assertThat(logout).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(logout.getResponse().getCookie(AuthCookies.ACCESS).getMaxAge()).isZero();
+
+        assertThat(refresh(tokens.refreshToken())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void 다른_사이트에서_보낸_변경_요청은_막는다() {
+        TokenPair tokens = login();
+
+        MvcTestResult crossSite = mvc.post().uri("/v1/auth/logout")
+                .header("Sec-Fetch-Site", "cross-site")
+                .cookie(new Cookie(AuthCookies.REFRESH, tokens.refreshToken())).exchange();
+        assertThat(crossSite).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(crossSite.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+
+        assertThat(mvc.post().uri("/v1/auth/refresh")
+                .header("Sec-Fetch-Site", "same-site")
+                .cookie(new Cookie(AuthCookies.REFRESH, tokens.refreshToken())))
+                .hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void 로그인하지_않으면_401을_주고_세션을_만들지_않는다() {
+        MvcTestResult result = mvc.get().uri("/v1/members/me").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+        assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+    }
+
+    @Test
+    void 만료된_토큰으로는_부를_수_없다() {
+        Cookie access = new Cookie(AuthCookies.ACCESS, login().accessToken());
+        assertThat(mvc.get().uri("/v1/members/me").cookie(access)).hasStatusOk();
+
+        CLOCK.now = CLOCK.now.plus(AuthService.ACCESS_TTL).plusSeconds(1);
+        assertThat(mvc.get().uri("/v1/members/me").cookie(access))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void 로그인_없이_여는_경로는_깨진_토큰이_있어도_열린다() {
+        assertThat(mvc.get().uri("/actuator/health").cookie(new Cookie(AuthCookies.ACCESS, "broken")))
+                .hasStatusOk();
+    }
+
+    @Test
+    void 정해_둔_경로_밖은_로그인이_필요하다() {
+        assertThat(mvc.get().uri("/v1/auth/unknown")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/login")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void 허용한_Origin은_쿠키를_실어_부를_수_있다() {
+        assertThat(mvc.options().uri("/v1/members/me")
+                .header(HttpHeaders.ORIGIN, FRONT)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .hasStatusOk()
+                .headers()
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT)
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+    }
+
+    private record Started(MockHttpSession session, String state) {
+    }
+
+    private Started startLogin(String provider, String returnTo) {
+        MvcTestResult result = mvc.get().uri("/v1/auth/oauth2/" + provider).param("returnTo", returnTo).exchange();
+        assertThat(result).hasStatus(HttpStatus.FOUND);
+        String state = UriComponentsBuilder.fromUriString(result.getResponse().getRedirectedUrl()).build()
+                .getQueryParams().getFirst("state");
+        return new Started((MockHttpSession) result.getRequest().getSession(false),
+                URLDecoder.decode(state, StandardCharsets.UTF_8));
+    }
+
+    private MvcTestResult callback(Started login, String provider, OAuth2User user) {
+        ProviderStub.user = user;
+        return mvc.get().uri("/v1/auth/oauth2/callback/" + provider)
+                .param("code", "code")
+                .param("state", login.state())
+                .session(login.session())
+                .exchange();
+    }
+
+    private static OAuth2User kakaoUser(long id, String nickname) {
+        Map<String, Object> attributes = Map.of("id", id, "kakao_account",
+                Map.of("email", "yuna@kakao.com", "profile", Map.of("nickname", nickname)));
+        return new DefaultOAuth2User(List.of(), attributes, "id");
+    }
+
+    private MvcTestResult signup(MockHttpSession session, String body) {
+        return mvc.post().uri("/v1/auth/signup").session(session)
+                .contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+    }
+
+    private TokenPair login() {
+        memberService.join(SocialProvider.KAKAO, "7", null, "유나");
+        MvcTestResult callback = callback(startLogin("kakao", "/"), "kakao", kakaoUser(7L, "유나"));
+        return new TokenPair(callback.getResponse().getCookie(AuthCookies.ACCESS).getValue(),
+                callback.getResponse().getCookie(AuthCookies.REFRESH).getValue());
+    }
+
+    private MvcTestResult refresh(String refreshToken) {
+        return mvc.post().uri("/v1/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH, refreshToken)).exchange();
+    }
+
+    /** 제공자의 토큰 발급과 사용자 정보 조회를 대신한다. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ProviderStub {
+
+        static volatile OAuth2User user;
+
+        @Bean
+        OAuth2AccessTokenResponseClient<OAuth2AuthorizationCodeGrantRequest> stubTokenResponseClient() {
+            return request -> OAuth2AccessTokenResponse.withToken("provider-token")
+                    .tokenType(OAuth2AccessToken.TokenType.BEARER)
+                    .expiresIn(3600)
+                    .build();
+        }
+
+        @Bean
+        OAuth2UserService<OAuth2UserRequest, OAuth2User> stubUserService() {
+            return request -> user;
+        }
+    }
+
+    static final class MutableClock extends Clock {
+
+        Instant now;
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+}

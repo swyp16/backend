@@ -5,6 +5,7 @@
 - 도메인별로 패키지를 나눈다: `kr.moadream.<도메인>` (예: `member`, `wish`, `funding`, `message`, `support`)
 - 경로는 `/v1/<도메인>/<리소스>`다. 메서드는 GET, POST, DELETE를 쓰고, 필요할 때만 PUT, PATCH를 쓴다.
 - 요청·응답 DTO는 record이고 이름은 `*Request`, `*Response`다. 엔티티를 받지 않는다.
+- 요청한 회원의 ID는 `*Api` 인터페이스 메서드에 `@LoginMemberId String memberId` 파라미터를 두어 받는다.
 
 ## 응답 형식
 
@@ -91,6 +92,12 @@ API를 만들 때 mock 컨트롤러도 함께 만든다.
 
 | 테이블 | 쓰기 담당 도메인(패키지) | 담당자 |
 |---|---|---|
+| members | member | 강민철 |
+| refresh_tokens | auth | 강민철 |
+
+## 테스트
+
+- 컨트롤러 슬라이스 테스트(`@WebMvcTest`)에는 `@AutoConfigureMockMvc(addFilters = false)`를 붙인다. 필터까지 거치는 동작은 `@SpringBootTest`로 확인한다.
 
 ## CI가 막는 것
 

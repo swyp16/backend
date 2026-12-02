@@ -1,0 +1,20 @@
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: mock
+            client-secret: mock
+          kakao:
+            client-id: mock
+            client-secret: mock
+          naver:
+            client-id: mock
+            client-secret: mock
+
+app:
+  front-url: http://localhost:5173
+  auth:
+    jwt-secret: mock-only-secret-mock-only-secret-0
+    cookie-secure: false
