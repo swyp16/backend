@@ -242,6 +242,20 @@ class AuthFlowTest {
     }
 
     @Test
+    void 로그아웃하면_같은_로그인에서_이어진_토큰이_모두_끊긴다() {
+        TokenPair tokens = login();
+        String otherTab = refresh(tokens.refreshToken()).getResponse().getCookie(AuthCookies.REFRESH).getValue();
+        String thisTab = refresh(tokens.refreshToken()).getResponse().getCookie(AuthCookies.REFRESH).getValue();
+        TokenPair otherDevice = login();
+
+        assertThat(mvc.post().uri("/v1/auth/logout").cookie(new Cookie(AuthCookies.REFRESH, thisTab)))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(refresh(otherTab)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(refresh(otherDevice.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
     void 다른_사이트에서_보낸_변경_요청은_막는다() {
         TokenPair tokens = login();
 
@@ -282,6 +296,11 @@ class AuthFlowTest {
     void 로그인_없이_여는_경로는_깨진_토큰이_있어도_열린다() {
         assertThat(mvc.get().uri("/actuator/health").cookie(new Cookie(AuthCookies.ACCESS, "broken")))
                 .hasStatusOk();
+    }
+
+    @Test
+    void API_문서는_로그인_없이_열린다() {
+        assertThat(mvc.get().uri("/swagger-ui.html")).hasStatus(HttpStatus.FOUND);
     }
 
     @Test

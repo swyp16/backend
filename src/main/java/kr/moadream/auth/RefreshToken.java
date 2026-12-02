@@ -14,6 +14,9 @@ class RefreshToken extends BaseEntity {
     @Column(nullable = false, length = 12)
     private String memberId;
 
+    @Column(nullable = false, length = 12)
+    private String familyId;
+
     @Column(nullable = false, length = 64)
     private String tokenHash;
 
@@ -25,14 +28,19 @@ class RefreshToken extends BaseEntity {
     protected RefreshToken() {
     }
 
-    RefreshToken(String memberId, String tokenHash, Instant expiresAt) {
+    RefreshToken(String memberId, String familyId, String tokenHash, Instant expiresAt) {
         this.memberId = memberId;
+        this.familyId = familyId;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
     }
 
     String getMemberId() {
         return memberId;
+    }
+
+    String getFamilyId() {
+        return familyId;
     }
 
     boolean isUsableAt(Instant now, Duration grace) {

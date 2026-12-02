@@ -124,6 +124,7 @@ class SecurityConfig {
         return new OrRequestMatcher(
                 path.matcher("/actuator/health"),
                 path.matcher("/error"),
+                path.matcher("/swagger-ui.html"),
                 path.matcher("/swagger-ui/**"),
                 path.matcher("/v3/api-docs/**"),
                 path.matcher(AUTHORIZATION_BASE_URI + "/**"),

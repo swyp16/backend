@@ -14,6 +14,7 @@ CREATE TABLE members (
 CREATE TABLE refresh_tokens (
     id         VARCHAR(12) PRIMARY KEY,
     member_id  VARCHAR(12) NOT NULL REFERENCES members (id),
+    family_id  VARCHAR(12) NOT NULL,
     token_hash VARCHAR(64) NOT NULL UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
     rotated_at TIMESTAMPTZ,
@@ -22,3 +23,4 @@ CREATE TABLE refresh_tokens (
 );
 
 CREATE INDEX idx_refresh_tokens_member_id ON refresh_tokens (member_id);
+CREATE INDEX idx_refresh_tokens_family_id ON refresh_tokens (family_id);
