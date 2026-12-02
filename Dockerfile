@@ -6,7 +6,8 @@ COPY src src
 RUN --mount=type=cache,target=/root/.gradle ./gradlew bootJar --no-daemon
 
 FROM eclipse-temurin:25-jre
-RUN groupadd --system app && useradd --system --gid app app
+RUN groupadd --system app && useradd --system --gid app app \
+    && mkdir -p /data/images && chown app:app /data/images
 WORKDIR /app
 COPY --from=build /workspace/build/libs/*.jar app.jar
 USER app
