@@ -1,7 +1,7 @@
 CREATE TABLE members (
     id               VARCHAR(12) PRIMARY KEY,
     provider         VARCHAR(10)  NOT NULL,
-    provider_user_id VARCHAR(100),
+    provider_user_id VARCHAR(255),
     email            VARCHAR(320),
     name             VARCHAR(20)  NOT NULL,
     terms_agreed_at  TIMESTAMPTZ  NOT NULL,
