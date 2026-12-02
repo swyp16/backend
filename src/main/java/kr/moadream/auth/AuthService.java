@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import kr.moadream.common.persistence.NanoId;
 import kr.moadream.member.MemberService;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -44,6 +45,10 @@ class AuthService {
     }
 
     TokenPair login(String memberId) {
+        return issue(memberId, NanoId.generate());
+    }
+
+    private TokenPair issue(String memberId, String familyId) {
         Instant now = Instant.now(clock);
         List<RefreshToken> stale = new ArrayList<>(refreshTokens.findByMemberIdAndExpiresAtBefore(memberId, now));
         stale.addAll(refreshTokens.findByMemberIdAndRotatedAtBefore(memberId, now.minus(REFRESH_REUSE_GRACE)));
@@ -52,7 +57,7 @@ class AuthService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        refreshTokens.save(new RefreshToken(memberId, hash(refreshToken), now.plus(REFRESH_TTL)));
+        refreshTokens.save(new RefreshToken(memberId, familyId, hash(refreshToken), now.plus(REFRESH_TTL)));
         return new TokenPair(accessToken(memberId, now), refreshToken);
     }
 
@@ -70,13 +75,13 @@ class AuthService {
                 .filter(found -> found.isUsableAt(now, REFRESH_REUSE_GRACE))
                 .orElseThrow(AuthException::sessionExpired);
         token.rotate(now);
-        return login(token.getMemberId());
+        return issue(token.getMemberId(), token.getFamilyId());
     }
 
     void logout(String refreshToken) {
         if (refreshToken != null && !refreshToken.isEmpty()) {
             refreshTokens.findByTokenHash(hash(refreshToken)).ifPresent(token ->
-                    refreshTokens.deleteAllInBatch(List.of(token)));
+                    refreshTokens.deleteAllInBatch(refreshTokens.findByFamilyId(token.getFamilyId())));
         }
     }
 
