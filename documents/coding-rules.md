@@ -92,8 +92,8 @@ API를 만들 때 mock 컨트롤러도 함께 만든다.
 
 | 테이블 | 쓰기 담당 도메인(패키지) | 담당자 |
 |---|---|---|
-| members | member | 강민철 |
-| refresh_tokens | auth | 강민철 |
+| members | member, backoffice(탈퇴 처리) | 강민철 |
+| refresh_tokens | auth, backoffice(탈퇴 처리) | 강민철 |
 
 ## 테스트
 

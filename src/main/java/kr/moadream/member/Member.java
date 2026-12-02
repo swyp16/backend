@@ -16,7 +16,7 @@ class Member extends BaseEntity {
     @Column(nullable = false, length = 10)
     private SocialProvider provider;
 
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
     private String providerUserId;
 
     @Column(length = 320)

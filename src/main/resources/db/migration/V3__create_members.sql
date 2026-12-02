@@ -1,10 +1,11 @@
 CREATE TABLE members (
     id               VARCHAR(12) PRIMARY KEY,
     provider         VARCHAR(10)  NOT NULL,
-    provider_user_id VARCHAR(100) NOT NULL,
+    provider_user_id VARCHAR(100),
     email            VARCHAR(320),
     name             VARCHAR(20)  NOT NULL,
     terms_agreed_at  TIMESTAMPTZ  NOT NULL,
+    withdrawn_at     TIMESTAMPTZ,
     created_at       TIMESTAMPTZ  NOT NULL,
     updated_at       TIMESTAMPTZ  NOT NULL,
     CONSTRAINT uk_members_provider_user UNIQUE (provider, provider_user_id)
