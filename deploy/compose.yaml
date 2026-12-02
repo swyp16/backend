@@ -2,6 +2,13 @@ services:
   app:
     image: ghcr.io/swyp16/backend:${TAG:?}
     env_file: .env
+    environment:
+      APP_IMAGE_LOCAL_DIR: /data/images
+    volumes:
+      - images:/data/images
     ports:
       - "127.0.0.1:${PORT:?}:8080"
     restart: unless-stopped
+
+volumes:
+  images:
