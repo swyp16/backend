@@ -73,6 +73,7 @@ class AuthService {
         Instant now = Instant.now(clock);
         RefreshToken token = refreshTokens.findByTokenHash(hash(refreshToken))
                 .filter(found -> found.isUsableAt(now, REFRESH_REUSE_GRACE))
+                .filter(found -> memberService.isActive(found.getMemberId()))
                 .orElseThrow(AuthException::sessionExpired);
         token.rotate(now);
         return issue(token.getMemberId(), token.getFamilyId());

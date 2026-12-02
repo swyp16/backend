@@ -256,6 +256,16 @@ class AuthFlowTest {
     }
 
     @Test
+    void 탈퇴한_회원은_연장할_수_없다() {
+        TokenPair tokens = login();
+        jdbc.update("UPDATE members SET withdrawn_at = now(), provider_user_id = NULL");
+
+        assertThat(refresh(tokens.refreshToken()))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .bodyJson().extractingPath("$.code").isEqualTo("SESSION_EXPIRED");
+    }
+
+    @Test
     void 다른_사이트에서_보낸_변경_요청은_막는다() {
         TokenPair tokens = login();
 
