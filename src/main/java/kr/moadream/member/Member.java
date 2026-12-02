@@ -28,6 +28,8 @@ class Member extends BaseEntity {
     @Column(nullable = false)
     private Instant termsAgreedAt;
 
+    private Instant withdrawnAt;
+
     protected Member() {
     }
 
@@ -45,5 +47,9 @@ class Member extends BaseEntity {
 
     String getName() {
         return name;
+    }
+
+    boolean isWithdrawn() {
+        return withdrawnAt != null;
     }
 }

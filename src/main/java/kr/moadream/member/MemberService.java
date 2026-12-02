@@ -32,6 +32,10 @@ public class MemberService {
                 .getId();
     }
 
+    public boolean isActive(String memberId) {
+        return members.findById(memberId).filter(member -> !member.isWithdrawn()).isPresent();
+    }
+
     MemberResponse getMe(String memberId) {
         Member member = members.findById(memberId).orElseThrow(MemberNotFoundException::new);
         return new MemberResponse(member.getId(), member.getName(), member.getEmail());
