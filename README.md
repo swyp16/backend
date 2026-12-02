@@ -49,6 +49,10 @@ docker compose --profile mock up --build
 
 `develop`, `production`에는 민감정보 암호화 키도 환경변수로 넣어야 앱이 뜬다. `APP_CRYPTO_KEYS`는 `v1:{openssl rand -base64 32로 만든 키}` 형식이고, `APP_CRYPTO_ACTIVE_KEY_ID`는 `v1`이다. 키를 잃으면 암호화한 데이터를 복구할 수 없으니 서버 밖에도 따로 보관한다. 교체 절차는 [ADR 0026](documents/adr/0026-sensitive-data-column-encryption.md)에 있다.
 
+상품 정보 불러오기는 상품 조회 데몬([backend-item-lookup](https://github.com/swyp16/backend-item-lookup))을 부른다. 주소는 `APP_ITEM_LOOKUP_BASE_URL`(기본 `http://localhost:8090`)이다. 데몬이 없으면 모든 조회가 직접 입력(`MANUAL`)으로 넘어간다.
+
+이미지는 `APP_IMAGE_LOCAL_DIR`(기본은 임시 폴더) 아래에 저장하고 `/images/**`로 내려준다. 응답의 이미지 주소는 `app.image.base-url` 뒤에 key를 붙인 것이다.
+
 프론트처럼 다른 Origin에서 부르려면 그 Origin을 `APP_CORS_ALLOWED_ORIGINS`에 쉼표로 넣는다. `*` 패턴을 쓸 수 있고, 비우면 허용하지 않는다. mock 서버는 `http://localhost:5173`(Vite 기본 포트)을 허용한다.
 
 ## 문서
