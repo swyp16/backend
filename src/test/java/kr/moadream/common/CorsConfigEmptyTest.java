@@ -4,12 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = CorsConfigEmptyTest.SampleController.class, properties = "app.cors.allowed-origins=")
 @Import(CorsConfigEmptyTest.SampleController.class)
 class CorsConfigEmptyTest {
