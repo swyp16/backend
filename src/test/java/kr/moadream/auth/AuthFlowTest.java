@@ -11,6 +11,9 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.member.MemberService;
 import kr.moadream.member.SocialProvider;
@@ -38,6 +41,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @SpringBootTest(properties = "app.cors.allowed-origins=https://front.example.com")
@@ -59,6 +63,15 @@ class AuthFlowTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    AuthService authService;
+
+    @Autowired
+    RefreshTokenRepository refreshTokens;
+
+    @Autowired
+    TransactionTemplate transaction;
 
     static Clock clock() {
         return CLOCK;
@@ -263,6 +276,39 @@ class AuthFlowTest {
         assertThat(refresh(tokens.refreshToken()))
                 .hasStatus(HttpStatus.UNAUTHORIZED)
                 .bodyJson().extractingPath("$.code").isEqualTo("SESSION_EXPIRED");
+    }
+
+    @Test
+    void 연장이_끝나기_전에_로그아웃해도_연장으로_받은_토큰까지_끊긴다() throws Exception {
+        TokenPair tokens = login();
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        CompletableFuture<Void> refreshing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> {
+            RefreshToken used = refreshTokens.findForUpdateByTokenHash(AuthService.hash(tokens.refreshToken()))
+                    .orElseThrow();
+            locked.countDown();
+            await(release);
+            refreshTokens.save(new RefreshToken(used.getMemberId(), used.getFamilyId(), "issued-while-logging-out",
+                    CLOCK.now.plus(AuthService.REFRESH_TTL)));
+        }));
+        assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
+        CompletableFuture<Void> loggingOut = CompletableFuture.runAsync(() -> authService.logout(tokens.refreshToken()));
+        Thread.sleep(300);
+        release.countDown();
+        refreshing.get(5, TimeUnit.SECONDS);
+        loggingOut.get(5, TimeUnit.SECONDS);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens", Long.class)).isZero();
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test

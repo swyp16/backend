@@ -71,7 +71,7 @@ class AuthService {
             throw AuthException.loginRequired();
         }
         Instant now = Instant.now(clock);
-        RefreshToken token = refreshTokens.findByTokenHash(hash(refreshToken))
+        RefreshToken token = refreshTokens.findForUpdateByTokenHash(hash(refreshToken))
                 .filter(found -> found.isUsableAt(now, REFRESH_REUSE_GRACE))
                 .filter(found -> memberService.isActive(found.getMemberId()))
                 .orElseThrow(AuthException::sessionExpired);
@@ -81,8 +81,10 @@ class AuthService {
 
     void logout(String refreshToken) {
         if (refreshToken != null && !refreshToken.isEmpty()) {
-            refreshTokens.findByTokenHash(hash(refreshToken)).ifPresent(token ->
-                    refreshTokens.deleteAllInBatch(refreshTokens.findByFamilyId(token.getFamilyId())));
+            refreshTokens.findByTokenHash(hash(refreshToken)).ifPresent(token -> {
+                refreshTokens.findForUpdateByFamilyId(token.getFamilyId());
+                refreshTokens.deleteAllInBatch(refreshTokens.findByFamilyId(token.getFamilyId()));
+            });
         }
     }
 
@@ -96,7 +98,7 @@ class AuthService {
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
-    private static String hash(String token) {
+    static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
