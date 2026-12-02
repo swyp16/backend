@@ -32,8 +32,10 @@ public class MemberService {
                 .getId();
     }
 
-    public boolean isActive(String memberId) {
-        return members.findById(memberId).filter(member -> !member.isWithdrawn()).isPresent();
+    /** 회원 행을 트랜잭션 끝까지 잠그고, 활동 중인 회원인지 돌려준다. */
+    @Transactional
+    public boolean lockActive(String memberId) {
+        return members.findForUpdateById(memberId).filter(member -> !member.isWithdrawn()).isPresent();
     }
 
     MemberResponse getMe(String memberId) {

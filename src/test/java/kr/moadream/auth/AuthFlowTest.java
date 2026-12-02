@@ -285,8 +285,8 @@ class AuthFlowTest {
         CountDownLatch release = new CountDownLatch(1);
 
         CompletableFuture<Void> refreshing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> {
-            RefreshToken used = refreshTokens.findForUpdateByTokenHash(AuthService.hash(tokens.refreshToken()))
-                    .orElseThrow();
+            RefreshToken used = refreshTokens.findByTokenHash(AuthService.hash(tokens.refreshToken())).orElseThrow();
+            memberService.lockActive(used.getMemberId());
             locked.countDown();
             await(release);
             refreshTokens.save(new RefreshToken(used.getMemberId(), used.getFamilyId(), "issued-while-logging-out",
@@ -300,6 +300,18 @@ class AuthFlowTest {
         loggingOut.get(5, TimeUnit.SECONDS);
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens", Long.class)).isZero();
+    }
+
+    @Test
+    void 연장_응답을_놓친_예전_토큰으로_로그아웃해도_이어진_토큰이_끊긴다() {
+        TokenPair tokens = login();
+        String next = refresh(tokens.refreshToken()).getResponse().getCookie(AuthCookies.REFRESH).getValue();
+        CLOCK.now = CLOCK.now.plus(AuthService.REFRESH_REUSE_GRACE).plusSeconds(1);
+        login();
+
+        assertThat(mvc.post().uri("/v1/auth/logout").cookie(new Cookie(AuthCookies.REFRESH, tokens.refreshToken())))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(refresh(next)).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     private static void await(CountDownLatch latch) {

@@ -7,10 +7,8 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.List;
 import kr.moadream.common.persistence.NanoId;
 import kr.moadream.member.MemberService;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -50,9 +48,7 @@ class AuthService {
 
     private TokenPair issue(String memberId, String familyId) {
         Instant now = Instant.now(clock);
-        List<RefreshToken> stale = new ArrayList<>(refreshTokens.findByMemberIdAndExpiresAtBefore(memberId, now));
-        stale.addAll(refreshTokens.findByMemberIdAndRotatedAtBefore(memberId, now.minus(REFRESH_REUSE_GRACE)));
-        refreshTokens.deleteAllInBatch(stale);
+        refreshTokens.deleteAllInBatch(refreshTokens.findByMemberIdAndExpiresAtBefore(memberId, now));
 
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
@@ -70,10 +66,15 @@ class AuthService {
         if (refreshToken == null || refreshToken.isEmpty()) {
             throw AuthException.loginRequired();
         }
+        String tokenHash = hash(refreshToken);
+        RefreshTokenRepository.Owner owner = refreshTokens.findOwnerByTokenHash(tokenHash)
+                .orElseThrow(AuthException::sessionExpired);
+        if (!memberService.lockActive(owner.getMemberId())) {
+            throw AuthException.sessionExpired();
+        }
         Instant now = Instant.now(clock);
-        RefreshToken token = refreshTokens.findForUpdateByTokenHash(hash(refreshToken))
+        RefreshToken token = refreshTokens.findByTokenHash(tokenHash)
                 .filter(found -> found.isUsableAt(now, REFRESH_REUSE_GRACE))
-                .filter(found -> memberService.isActive(found.getMemberId()))
                 .orElseThrow(AuthException::sessionExpired);
         token.rotate(now);
         return issue(token.getMemberId(), token.getFamilyId());
@@ -81,9 +82,9 @@ class AuthService {
 
     void logout(String refreshToken) {
         if (refreshToken != null && !refreshToken.isEmpty()) {
-            refreshTokens.findByTokenHash(hash(refreshToken)).ifPresent(token -> {
-                refreshTokens.findForUpdateByFamilyId(token.getFamilyId());
-                refreshTokens.deleteAllInBatch(refreshTokens.findByFamilyId(token.getFamilyId()));
+            refreshTokens.findOwnerByTokenHash(hash(refreshToken)).ifPresent(owner -> {
+                memberService.lockActive(owner.getMemberId());
+                refreshTokens.deleteAllInBatch(refreshTokens.findByFamilyId(owner.getFamilyId()));
             });
         }
     }
