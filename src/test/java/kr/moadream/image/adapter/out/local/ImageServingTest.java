@@ -39,7 +39,7 @@ class ImageServingTest {
 
     @Test
     void 로그인_없이_저장한_이미지를_내려준다() throws Exception {
-        byte[] bytes = {1, 2, 3, 4};
+        byte[] bytes = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2};
         String key = storeImage.store("products", "image/png", bytes);
 
         var result = mvc.get().uri("/images/" + key).exchange();

@@ -203,10 +203,11 @@ class ProductLookupServiceTest {
     }
 
     @Test
-    void 포기한_조회가_뒤늦게_끝나도_캐시를_덮어쓰지_않는다() {
+    void 포기한_조회가_뒤늦게_끝나도_캐시를_덮어쓰지_않는다() throws InterruptedException {
         CountDownLatch oldRelease = new CountDownLatch(1);
         CountDownLatch oldImageRequested = new CountDownLatch(1);
         AtomicInteger fetches = new AtomicInteger();
+        AtomicReference<Thread> oldWorker = new AtomicReference<>();
         shopImages = (url, max) -> {
             if (url.endsWith("old.jpg")) {
                 oldImageRequested.countDown();
@@ -215,6 +216,7 @@ class ProductLookupServiceTest {
         };
         ProductLookupService service = service(source(() -> {
             if (fetches.incrementAndGet() == 1) {
+                oldWorker.set(Thread.currentThread());
                 try {
                     oldRelease.await();
                 } catch (InterruptedException e) {
@@ -234,7 +236,10 @@ class ProductLookupServiceTest {
         // 포기한 조회가 이제 끝난다
         oldRelease.countDown();
         awaitLatch(oldImageRequested);
-        sleep(50);
+        Thread old = oldWorker.get();
+        assertThat(old).isNotNull();
+        assertThat(old.join(Duration.ofSeconds(2))).isTrue();
+        assertThat(old.isAlive()).isFalse();
 
         assertThat(service.lookup(URL).name()).isEqualTo("new");
         assertThat(calls()).isEqualTo(2);
