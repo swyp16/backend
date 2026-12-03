@@ -10,6 +10,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import kr.moadream.product.application.port.out.ShopImagePort;
 import org.slf4j.Logger;
@@ -29,6 +33,7 @@ class ShopImageAdapter implements ShopImagePort {
 
     private final HttpClient http;
     private final Predicate<URI> allowed;
+    private final Duration bodyTimeout;
 
     @Autowired
     ShopImageAdapter() {
@@ -36,12 +41,13 @@ class ShopImageAdapter implements ShopImagePort {
     }
 
     ShopImageAdapter(Predicate<URI> allowed) {
-        this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build(), allowed);
+        this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build(), allowed, TIMEOUT);
     }
 
-    ShopImageAdapter(HttpClient http, Predicate<URI> allowed) {
+    ShopImageAdapter(HttpClient http, Predicate<URI> allowed, Duration bodyTimeout) {
         this.http = http;
         this.allowed = allowed;
+        this.bodyTimeout = bodyTimeout;
     }
 
     static boolean isShopImage(URI uri) {
@@ -73,7 +79,17 @@ class ShopImageAdapter implements ShopImagePort {
                     log.warn("이미지를 받지 못했다 {} {}: {}", response.statusCode(), type, uri);
                     return Optional.empty();
                 }
-                return Optional.of(new ShopImage(type, body.readNBytes(maxBytes + 1)));
+                // HttpRequest.timeout은 응답 헤더까지만 덮으므로 본문 읽기는 별도 스레드에서 마감을 건다.
+                FutureTask<byte[]> read = new FutureTask<>(() -> body.readNBytes(maxBytes + 1));
+                Thread.ofVirtual().name("shop-image-read").start(read);
+                try {
+                    return Optional.of(new ShopImage(type, read.get(bodyTimeout.toNanos(), TimeUnit.NANOSECONDS)));
+                } catch (TimeoutException e) {
+                    read.cancel(true);
+                    log.warn("이미지 본문을 제때 받지 못했다: {}", uri);
+                } catch (ExecutionException e) {
+                    log.warn("이미지를 받지 못했다: {} ({})", uri, e.getCause().toString());
+                }
             }
         } catch (IOException | IllegalArgumentException e) {
             log.warn("이미지를 받지 못했다: {} ({})", uri, e.toString());

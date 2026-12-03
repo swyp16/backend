@@ -8,9 +8,12 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import kr.moadream.product.application.port.out.ShopImagePort.ShopImage;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +42,19 @@ class ShopImageAdapterTest {
             e.sendResponseHeaders(302, -1);
             e.close();
         });
+        server.createContext("/stall.png", e -> {
+            e.getResponseHeaders().set("Content-Type", "image/png");
+            e.sendResponseHeaders(200, 1000);
+            e.getResponseBody().write(new byte[10]);
+            e.getResponseBody().flush();
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            e.close();
+        });
+        server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         adapter = new ShopImageAdapter(uri -> true);
     }
@@ -102,6 +118,20 @@ class ShopImageAdapterTest {
         Optional<ShopImage> image = adapter.download(base() + "/big.png", 10);
 
         assertThat(image).hasValueSatisfying(i -> assertThat(i.content()).hasSize(11));
+    }
+
+    @Test
+    void 본문이_멈추면_마감_안에_빈_값이다() {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+        ShopImageAdapter shortDeadline = new ShopImageAdapter(client, uri -> true, Duration.ofMillis(300));
+
+        long start = System.nanoTime();
+        Optional<ShopImage> image = shortDeadline.download(base() + "/stall.png", 1024);
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
+
+        assertThat(image).isEmpty();
+        assertThat(elapsed).isLessThan(Duration.ofSeconds(2));
     }
 
     @ParameterizedTest
