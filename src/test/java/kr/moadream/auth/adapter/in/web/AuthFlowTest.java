@@ -150,6 +150,34 @@ class AuthFlowTest {
     }
 
     @Test
+    void 탈퇴한_계정으로_다시_로그인하면_새_회원으로_가입한다() {
+        String old = joinMember.join("KAKAO", "7", null, "유나");
+        jdbc.update("UPDATE members SET name = '탈퇴한 사용자', email = NULL, provider_user_id = NULL, "
+                + "withdrawn_at = now() WHERE id = ?", old);
+        Started login = startLogin("kakao", "/");
+
+        assertThat(callback(login, "kakao", kakaoUser(7L, "유나"))).redirectedUrl().isEqualTo(FRONT + "/signup");
+        assertThat(signup(login.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatusOk();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members WHERE provider_user_id = '7' AND id <> ?",
+                Long.class, old)).isEqualTo(1);
+    }
+
+    @Test
+    void 계정_연결이_남은_탈퇴_회원에게는_로그인시키지_않는다() {
+        String old = joinMember.join("KAKAO", "7", null, "유나");
+        jdbc.update("UPDATE members SET withdrawn_at = now() WHERE id = ?", old);
+        Started login = startLogin("kakao", "/");
+
+        MvcTestResult callback = callback(login, "kakao", kakaoUser(7L, "유나"));
+        assertThat(callback).redirectedUrl().isEqualTo(FRONT + "/signup");
+        assertThat(callback.getResponse().getCookie(AuthCookies.ACCESS)).isNull();
+        MvcTestResult signup = signup(login.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}");
+        assertThat(signup).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(signup.getResponse().getCookie(AuthCookies.ACCESS)).isNull();
+    }
+
+    @Test
     void 약관에_동의하지_않으면_회원을_만들지_않는다() {
         Started login = startLogin("kakao", "/");
         callback(login, "kakao", kakaoUser(7L, "유나"));

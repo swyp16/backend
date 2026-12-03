@@ -31,17 +31,24 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
 
     @Override
     public Optional<String> findMemberId(String provider, String providerUserId) {
-        return loadMember.findBySocialAccount(SocialProvider.valueOf(provider), providerUserId).map(Member::id);
+        return loadMember.findBySocialAccount(SocialProvider.valueOf(provider), providerUserId)
+                .filter(member -> !member.isWithdrawn())
+                .map(Member::id);
     }
 
     @Override
     @Transactional
     public String join(String provider, String providerUserId, String email, String name) {
         SocialProvider socialProvider = SocialProvider.valueOf(provider);
-        return loadMember.findBySocialAccount(socialProvider, providerUserId)
-                .orElseGet(() -> saveMember.saveNew(Member.join(socialProvider, providerUserId, email,
-                        new MemberName(name), Instant.now(clock))))
-                .id();
+        Optional<Member> existing = loadMember.findBySocialAccount(socialProvider, providerUserId);
+        if (existing.isPresent()) {
+            if (existing.get().isWithdrawn()) {
+                throw new IllegalStateException("탈퇴한 회원에 계정이 연결되어 있다: " + existing.get().id());
+            }
+            return existing.get().id();
+        }
+        return saveMember.saveNew(Member.join(socialProvider, providerUserId, email, new MemberName(name),
+                Instant.now(clock))).id();
     }
 
     @Override
