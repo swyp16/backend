@@ -15,6 +15,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -199,6 +200,52 @@ class ProductLookupServiceTest {
         }
 
         assertThat(calls()).isEqualTo(2);
+    }
+
+    @Test
+    void 포기한_조회가_뒤늦게_끝나도_캐시를_덮어쓰지_않는다() {
+        CountDownLatch oldRelease = new CountDownLatch(1);
+        CountDownLatch oldImageRequested = new CountDownLatch(1);
+        AtomicInteger fetches = new AtomicInteger();
+        shopImages = (url, max) -> {
+            if (url.endsWith("old.jpg")) {
+                oldImageRequested.countDown();
+            }
+            return Optional.empty();
+        };
+        ProductLookupService service = service(source(() -> {
+            if (fetches.incrementAndGet() == 1) {
+                try {
+                    oldRelease.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return Optional.of(new ShopProduct("old", 1L, "건웍스", "https://shop.test/old.jpg", URL));
+            }
+            return Optional.of(new ShopProduct("new", 2L, "건웍스", "https://shop.test/new.jpg", URL));
+        }), Duration.ofMillis(30), Duration.ofMillis(150));
+
+        assertThat(service.lookup(URL)).isEqualTo(ProductLookupResult.MANUAL);
+
+        // 포기 시간이 지나면 새 조회가 돌아 "new" 를 캐시에 넣는다
+        ProductLookupResult fresh = pollUntil(service, r -> r.found());
+        assertThat(fresh.name()).isEqualTo("new");
+
+        // 포기한 조회가 이제 끝난다
+        oldRelease.countDown();
+        awaitLatch(oldImageRequested);
+        sleep(50);
+
+        assertThat(service.lookup(URL).name()).isEqualTo("new");
+        assertThat(calls()).isEqualTo(2);
+    }
+
+    private static void awaitLatch(CountDownLatch latch) {
+        try {
+            assertThat(latch.await(2, TimeUnit.SECONDS)).isTrue();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private void assertImageless(ShopProduct product) {
