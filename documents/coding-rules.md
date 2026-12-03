@@ -6,11 +6,12 @@
 - 경로는 `/v1/<도메인>/<리소스>`다. 메서드는 GET, POST, DELETE를 쓰고, 필요할 때만 PUT, PATCH를 쓴다.
 - 요청·응답 DTO는 record이고 이름은 `*Request`, `*Response`다. 엔티티를 받지 않는다.
 - 요청한 회원의 ID는 `*Api` 인터페이스 메서드에 `@LoginMemberId String memberId` 파라미터를 두어 받는다.
-- `member`, `auth`, `product`, `image`는 헥사고날 구조다([ADR 0025](adr/0025-member-auth-hexagonal.md)). `domain`(순수 Java) · `application`(`port.in`, `port.out`, `service`) · `adapter`(`in.web`, `out.persistence` 등)로 나누고, 다른 도메인은 그 도메인의 `application.port.in`으로만 부른다. JPA 엔티티는 `adapter.out.persistence`의 `*JpaEntity`다.
+- `member`, `auth`, `product`, `image`, `wish`는 헥사고날 구조다([ADR 0025](adr/0025-member-auth-hexagonal.md)). `domain`(순수 Java) · `application`(`port.in`, `port.out`, `service`) · `adapter`(`in.web`, `out.persistence` 등)로 나누고, 다른 도메인은 그 도메인의 `application.port.in`으로만 부른다. JPA 엔티티는 `adapter.out.persistence`의 `*JpaEntity`다.
 
 ## 응답 형식
 
 - **성공:** DTO를 그대로 반환한다. 공통 래퍼는 없다.
+- **요청:** 정수 필드에 소수를 보내면 400이다(`1.9`, `1e3` 모두).
 - **오류:** ProblemDetail(RFC 9457, `application/problem+json`)에 `code`를 붙인다. 비즈니스 오류는 `ErrorResponseException`을 상속해 던진다. 변환은 `kr.moadream.common.ApiExceptionHandler`가 한다.
 
 ```java
@@ -95,6 +96,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다.
 |---|---|---|
 | members | member, backoffice(탈퇴 처리) | 강민철 |
 | refresh_tokens | auth, backoffice(탈퇴 처리) | 강민철 |
+| wish_items | wish | 강민철 |
 
 ## 테스트
 
