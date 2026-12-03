@@ -4,3 +4,7 @@ spring:
       pool-name: moadream-develop
       maximum-pool-size: 5
       connection-timeout: 3000 # ms
+
+app:
+  image:
+    base-url: https://dev-api.moadream.kr/images

@@ -3,3 +3,22 @@ spring:
     url: jdbc:postgresql://localhost:5432/moadream
     username: moadream
     password: moadream
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: local
+            client-secret: local
+          kakao:
+            client-id: local
+            client-secret: local
+          naver:
+            client-id: local
+            client-secret: local
+
+app:
+  front-url: http://localhost:5173
+  auth:
+    jwt-secret: local-only-secret-local-only-secret
+    cookie-secure: false

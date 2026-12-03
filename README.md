@@ -47,10 +47,14 @@ docker compose --profile mock up --build
 
 `develop`, `production`의 DB 접속 정보는 환경변수(`SPRING_DATASOURCE_URL` 등)로 넣는다. 비밀값은 repo에 두지 않는다.
 
+상품 정보 불러오기는 상품 조회 데몬([backend-item-lookup](https://github.com/swyp16/backend-item-lookup))을 부른다. 주소는 `APP_ITEM_LOOKUP_BASE_URL`(기본 `http://localhost:8090`)이다. 데몬이 없으면 모든 조회가 직접 입력(`MANUAL`)으로 넘어간다.
+
+이미지는 `APP_IMAGE_LOCAL_DIR`(기본은 임시 폴더) 아래에 저장하고 `/images/**`로 내려준다. 응답의 이미지 주소는 `app.image.base-url` 뒤에 key를 붙인 것이다.
+
 프론트처럼 다른 Origin에서 부르려면 그 Origin을 `APP_CORS_ALLOWED_ORIGINS`에 쉼표로 넣는다. `*` 패턴을 쓸 수 있고, 비우면 허용하지 않는다. mock 서버는 `http://localhost:5173`(Vite 기본 포트)을 허용한다.
 
 ## 문서
 
-- [코딩 규칙](documents/coding-rules.md): 패키지와 API, 응답 형식, mock, 엔티티와 테이블, DB, 테이블 쓰기 담당, CI가 막는 것
+- [코딩 규칙](documents/coding-rules.md): 패키지와 API, 응답 형식, mock, 엔티티와 테이블, DB, 테이블 쓰기 담당, 테스트, CI가 막는 것
 - [브랜치·커밋·PR](documents/git-workflow.md): 이름 규칙, 머지, 승격, 핫픽스, 배포, 알림
 - [ADR](documents/adr/README.md): 트레이드오프가 있었던 결정

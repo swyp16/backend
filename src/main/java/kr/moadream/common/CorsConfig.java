@@ -21,6 +21,6 @@ public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         // 빈 문자열도 그대로 넘긴다. 넘기지 않으면 모든 Origin이 허용된다.
-        registry.addMapping("/**").allowedOriginPatterns(allowedOrigins).allowedMethods("*");
+        registry.addMapping("/**").allowedOriginPatterns(allowedOrigins).allowedMethods("*").allowCredentials(true);
     }
 }

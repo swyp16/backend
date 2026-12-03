@@ -5,6 +5,8 @@
 - 도메인별로 패키지를 나눈다: `kr.moadream.<도메인>` (예: `member`, `wish`, `funding`, `message`, `support`)
 - 경로는 `/v1/<도메인>/<리소스>`다. 메서드는 GET, POST, DELETE를 쓰고, 필요할 때만 PUT, PATCH를 쓴다.
 - 요청·응답 DTO는 record이고 이름은 `*Request`, `*Response`다. 엔티티를 받지 않는다.
+- 요청한 회원의 ID는 `*Api` 인터페이스 메서드에 `@LoginMemberId String memberId` 파라미터를 두어 받는다.
+- `member`, `auth`, `product`, `image`는 헥사고날 구조다([ADR 0025](adr/0025-member-auth-hexagonal.md)). `domain`(순수 Java) · `application`(`port.in`, `port.out`, `service`) · `adapter`(`in.web`, `out.persistence` 등)로 나누고, 다른 도메인은 그 도메인의 `application.port.in`으로만 부른다. JPA 엔티티는 `adapter.out.persistence`의 `*JpaEntity`다.
 
 ## 응답 형식
 
@@ -91,11 +93,17 @@ API를 만들 때 mock 컨트롤러도 함께 만든다.
 
 | 테이블 | 쓰기 담당 도메인(패키지) | 담당자 |
 |---|---|---|
+| members | member, backoffice(탈퇴 처리) | 강민철 |
+| refresh_tokens | auth, backoffice(탈퇴 처리) | 강민철 |
+
+## 테스트
+
+- 컨트롤러 슬라이스 테스트(`@WebMvcTest`)에는 `@AutoConfigureMockMvc(addFilters = false)`를 붙인다. 필터까지 거치는 동작은 `@SpringBootTest`로 확인한다.
 
 ## CI가 막는 것
 
 | 도구 | 규칙 |
 |---|---|
 | Checkstyle | 들여쓰기 4칸, 미사용·와일드카드 import |
-| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, `BaseEntity` 미상속·직접 정의한 PK, 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장 |
+| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, `BaseEntity` 미상속·직접 정의한 PK, 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.in↔adapter.out, 다른 도메인의 port.in 밖 의존) |
 | 스키마 검사 | 시간대 없는 `TIMESTAMP` 컬럼, `id VARCHAR(12)` PK·`created_at`·`updated_at`이 없는 테이블 (마이그레이션을 적용한 실제 DB로 검사) |
