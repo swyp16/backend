@@ -30,10 +30,12 @@ class LocalImageStorageAdapterTest {
         LocalImageStorageAdapter adapter = new LocalImageStorageAdapter(dir, "https://api.test/images");
         ImageKey key = new ImageKey("products/a.png");
 
-        adapter.put(key, new ImageFile("image/png", new byte[] {1}));
-        adapter.put(key, new ImageFile("image/png", new byte[] {2, 3}));
+        byte[] first = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1};
+        byte[] second = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 2, 3};
+        adapter.put(key, new ImageFile("image/png", first));
+        adapter.put(key, new ImageFile("image/png", second));
 
-        assertThat(Files.readAllBytes(dir.resolve("products/a.png"))).containsExactly(2, 3);
+        assertThat(Files.readAllBytes(dir.resolve("products/a.png"))).containsExactly(second);
         try (Stream<Path> files = Files.list(dir.resolve("products"))) {
             assertThat(files.map(p -> p.getFileName().toString())).containsExactly("a.png");
         }
