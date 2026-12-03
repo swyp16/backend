@@ -11,6 +11,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaField;
@@ -21,6 +22,8 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
@@ -151,9 +154,74 @@ class ArchitectureTest {
             .because("enum 은 @Enumerated(EnumType.STRING) 으로 저장한다")
             .allowEmptyShould(true);
 
+    // 헥사고날 구조(ADR 0025): domain, application, adapter 하위 패키지가 있는 도메인에 적용된다.
+
+    @ArchTest
+    static final ArchRule 도메인_모델은_순수_Java다 = noClasses()
+            .that().resideInAPackage("kr.moadream.*.domain..")
+            .should().dependOnClassesThat().resideOutsideOfPackages("java..", "kr.moadream.*.domain..")
+            .because("저장·웹·보안은 adapter 가 맡는다")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule application은_adapter에_의존하지_않는다 = noClasses()
+            .that().resideInAPackage("kr.moadream.*.application..")
+            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter..")
+            .because("application 은 port 로만 바깥과 이어진다")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 들어오는_adapter는_나가는_adapter에_의존하지_않는다 = noClasses()
+            .that().resideInAPackage("kr.moadream.*.adapter.in..")
+            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter.out..")
+            .because("adapter 사이는 application 을 거친다")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 나가는_adapter는_들어오는_adapter에_의존하지_않는다 = noClasses()
+            .that().resideInAPackage("kr.moadream.*.adapter.out..")
+            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter.in..")
+            .because("adapter 사이는 application 을 거친다")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 다른_도메인은_port_in으로만_부른다 = classes()
+            .that().resideInAPackage("kr.moadream..")
+            .should(callOtherDomainsOnlyThroughInPorts())
+            .allowEmptyShould(true);
+
     @ArchTest
     static void 분석_대상이_비어_있지_않다(JavaClasses classes) {
         assertThat(classes.contain(MoadreamApplication.class)).isTrue();
+    }
+
+    /** 헥사고날 구조인 다른 도메인의 클래스는 application.port.in 에 있는 것만 쓴다. */
+    private static ArchCondition<JavaClass> callOtherDomainsOnlyThroughInPorts() {
+        return new ArchCondition<>("다른 도메인은 application.port.in 으로만 부른다") {
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                String from = domainOf(origin.getPackageName());
+                for (Dependency dependency : origin.getDirectDependenciesFromSelf()) {
+                    String target = dependency.getTargetClass().getPackageName();
+                    String to = domainOf(target);
+                    boolean hexagonal = target.matches("kr\\.moadream\\.[^.]+\\.(domain|application|adapter)(\\..+)?");
+                    if (to != null && !to.equals(from) && hexagonal
+                            && !target.startsWith("kr.moadream." + to + ".application.port.in")) {
+                        events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                    }
+                }
+            }
+        };
+    }
+
+    private static String domainOf(String packageName) {
+        String prefix = "kr.moadream.";
+        if (!packageName.startsWith(prefix)) {
+            return null;
+        }
+        String rest = packageName.substring(prefix.length());
+        int dot = rest.indexOf('.');
+        return dot < 0 ? rest : rest.substring(0, dot);
     }
 
     /** java.time 타입의 now(..) 중 Clock 을 받지 않는 것. */
