@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
  * 기다리는 시간({@code app.item-lookup.wait}, 15초)을 넘기면 직접 입력으로 넘기고, 조회는 뒤에서 끝까지 돌려
  * 결과를 링크별로 하루 동안 캐시한다. 같은 링크의 조회가 이미 돌고 있으면 그 결과를 같이 기다린다.
  * 조회가 {@code app.item-lookup.give-up}(2분)이 지나도 끝나지 않으면 버리고, 그 링크는 다음 요청에서 다시 조회한다.
+ * 버린 조회의 결과는 캐시에 넣지 않는다.
  * 대표 이미지는 이미지 저장소에 복사한다.
  */
 @Service
@@ -72,11 +73,14 @@ class ProductLookupService implements LookupProductUseCase {
             // 캐시를 본 뒤 앞 조회가 끝났을 수 있다. 앞 조회는 캐시에 넣은 다음 running 에서 빠진다
             cached = cached(url);
             if (cached.isPresent()) {
+                // 그 사이 이 조회에 합류한 요청이 있을 수 있으니 캐시 값으로 끝내 준다
+                mine.complete(cached);
                 running.remove(url, mine);
                 return result(cached.get());
             }
             current = mine;
-            mine.orTimeout(giveUp.toMillis(), TimeUnit.MILLISECONDS).whenComplete((r, e) -> running.remove(url, mine));
+            mine.whenComplete((r, e) -> running.remove(url, mine));
+            CompletableFuture.delayedExecutor(giveUp.toMillis(), TimeUnit.MILLISECONDS).execute(() -> abandon(mine));
             Thread.ofVirtual().name("product-lookup").start(() -> fetch(url, mine));
         }
         try {
@@ -93,12 +97,27 @@ class ProductLookupService implements LookupProductUseCase {
     }
 
     private void fetch(String url, CompletableFuture<Optional<Found>> result) {
+        Optional<Found> found;
         try {
-            Optional<Found> found = source.fetch(url).map(p -> new Found(p, copyImage(p.imageUrl())));
-            found.ifPresent(f -> remember(url, f));
-            result.complete(found);
+            found = source.fetch(url).map(p -> new Found(p, copyImage(p.imageUrl())));
         } catch (RuntimeException e) {
-            result.completeExceptionally(e);
+            synchronized (result) {
+                result.completeExceptionally(e);
+            }
+            return;
+        }
+        // 포기된 조회는 캐시에 쓰지 않는다. 캐시에 넣은 다음 완료해야 lookup 의 캐시 재확인이 맞는다
+        synchronized (result) {
+            if (!result.isDone()) {
+                found.ifPresent(f -> remember(url, f));
+                result.complete(found);
+            }
+        }
+    }
+
+    private void abandon(CompletableFuture<Optional<Found>> result) {
+        synchronized (result) {
+            result.completeExceptionally(new TimeoutException("상품 조회가 " + giveUp.toSeconds() + "초를 넘어 포기한다"));
         }
     }
 
