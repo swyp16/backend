@@ -39,7 +39,7 @@ class ImageServingTest {
 
     @Test
     void 로그인_없이_저장한_이미지를_내려준다() throws Exception {
-        byte[] bytes = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2};
+        byte[] bytes = png();
         String key = storeImage.store("products", "image/png", bytes);
 
         var result = mvc.get().uri("/images/" + key).exchange();
@@ -53,5 +53,15 @@ class ImageServingTest {
     @Test
     void 없는_이미지는_404다() {
         assertThat(mvc.get().uri("/images/products/missing.png")).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    /** 서명, IHDR, IEND 만 있는 최소 PNG. */
+    private static byte[] png() {
+        byte[] head = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 'I', 'H', 'D', 'R'};
+        byte[] tail = {0, 0, 0, 0, 'I', 'E', 'N', 'D', (byte) 0xAE, 0x42, 0x60, (byte) 0x82};
+        byte[] png = new byte[45];
+        System.arraycopy(head, 0, png, 0, head.length);
+        System.arraycopy(tail, 0, png, 33, tail.length);
+        return png;
     }
 }
