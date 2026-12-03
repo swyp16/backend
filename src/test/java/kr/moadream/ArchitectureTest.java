@@ -205,8 +205,9 @@ class ArchitectureTest {
                     String target = dependency.getTargetClass().getPackageName();
                     String to = domainOf(target);
                     boolean hexagonal = target.matches("kr\\.moadream\\.[^.]+\\.(domain|application|adapter)(\\..+)?");
+                    String inPort = "kr.moadream." + to + ".application.port.in";
                     if (to != null && !to.equals(from) && hexagonal
-                            && !target.startsWith("kr.moadream." + to + ".application.port.in")) {
+                            && !(target.equals(inPort) || target.startsWith(inPort + "."))) {
                         events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
                     }
                 }
