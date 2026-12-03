@@ -45,6 +45,16 @@ public record ImageFile(String contentType, byte[] content) {
         }
     }
 
+    /** 내용의 파일 시그니처와 최소 구조로 형식을 정해 만든다. 맞는 형식이 없거나 크기가 맞지 않으면 {@link IllegalArgumentException}이다. */
+    public static ImageFile fromContent(byte[] content) {
+        String contentType = content == null ? "" : SIGNATURES.entrySet().stream()
+                .filter(signature -> signature.getValue().test(content))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse("");
+        return new ImageFile(contentType, content);
+    }
+
     private static boolean startsWith(byte[] content, int offset, int... expected) {
         if (offset < 0 || content.length < offset + expected.length) {
             return false;
