@@ -285,9 +285,11 @@ class FaqAdminControllerTest {
     }
 
     private void expectNotFound(MockHttpServletRequestBuilder request) throws Exception {
-        mvc.perform(admin(request))
+        mvc.perform(admin(request).accept(MediaType.APPLICATION_JSON, MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("FAQ를 찾을 수 없습니다."))
                 .andExpect(jsonPath("$.code").value("FAQ_NOT_FOUND"));
     }
 
