@@ -23,7 +23,9 @@ class FaqAdminWriteInterceptor implements HandlerInterceptor {
             var ranges = negotiation.resolveMediaTypes(new ServletWebRequest(request));
             MediaType best = null;
             for (MediaType range : ranges) {
-                if (range.includes(MediaType.APPLICATION_JSON) && (best == null || preferred(range, best))) {
+                // 성공 응답은 미디어 매개변수가 없는 application/json이다.
+                if (range.includes(MediaType.APPLICATION_JSON) && range.removeQualityValue().getParameters().isEmpty()
+                        && (best == null || preferred(range, best))) {
                     best = range;
                 }
             }
