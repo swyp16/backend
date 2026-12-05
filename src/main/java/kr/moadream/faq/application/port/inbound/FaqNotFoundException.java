@@ -1,4 +1,4 @@
-package kr.moadream.faq.application.port.in;
+package kr.moadream.faq.application.port.inbound;
 
 public class FaqNotFoundException extends RuntimeException {
 

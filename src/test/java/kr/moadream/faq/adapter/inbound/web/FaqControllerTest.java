@@ -1,14 +1,15 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import kr.moadream.TestcontainersConfiguration;
-import kr.moadream.faq.application.port.in.ManageFaqUseCase;
-import kr.moadream.faq.application.port.in.ReadAdminFaqUseCase;
+import kr.moadream.faq.application.port.inbound.ManageFaqUseCase;
+import kr.moadream.faq.application.port.inbound.ReadAdminFaqUseCase;
 import kr.moadream.faq.domain.Faq;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,18 +21,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.admin.secret-key=")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class FaqControllerTest {
 
     @Autowired
     MockMvc mvc;
-
-    @Autowired
-    RequestMappingHandlerMapping requestMappingHandlerMapping;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -109,12 +106,12 @@ class FaqControllerTest {
     }
 
     @Test
-    void 인증_정책이_연결되기_전에는_관리자_FAQ_경로가_등록되지_않는다() throws Exception {
-        assertThat(requestMappingHandlerMapping.getHandlerMethods().keySet())
-                .flatExtracting(mapping -> mapping.getPatternValues())
-                .noneMatch(path -> path.equals("/v1/admin/faqs") || path.startsWith("/v1/admin/faqs/"));
-        mvc.perform(get("/v1/admin/faqs")).andExpect(status().isNotFound());
-        mvc.perform(post("/v1/admin/faqs")).andExpect(status().isNotFound());
+    void 키가_설정되지_않으면_헤더를_보내도_관리자_FAQ를_호출할_수_없다() throws Exception {
+        mvc.perform(get("/v1/admin/faqs").header("X-Backoffice-Secret-Key", "unconfigured-test-key"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mvc.perform(post("/v1/admin/faqs"))
+                .andExpect(status().isUnauthorized());
     }
 
     private void insertFaq(String id, String question, String answer, int displayOrder, boolean visible) {

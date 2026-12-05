@@ -1,4 +1,4 @@
-package kr.moadream.faq.application.port.in;
+package kr.moadream.faq.application.port.inbound;
 
 import java.util.List;
 import kr.moadream.faq.domain.Faq;

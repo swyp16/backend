@@ -1,7 +1,7 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
 import java.util.List;
-import kr.moadream.faq.application.port.in.ListFaqsUseCase;
+import kr.moadream.faq.application.port.inbound.ListFaqsUseCase;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.RestController;
 

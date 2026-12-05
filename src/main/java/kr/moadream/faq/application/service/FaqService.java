@@ -1,7 +1,7 @@
 package kr.moadream.faq.application.service;
 
 import java.util.List;
-import kr.moadream.faq.application.port.in.ListFaqsUseCase;
+import kr.moadream.faq.application.port.inbound.ListFaqsUseCase;
 import kr.moadream.faq.application.port.outbound.FaqPort;
 import kr.moadream.faq.domain.Faq;
 import org.springframework.stereotype.Service;
