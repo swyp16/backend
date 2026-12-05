@@ -26,6 +26,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/moadream
       SPRING_DATASOURCE_USERNAME: moadream
       SPRING_DATASOURCE_PASSWORD: moadream
+      # mock 전용 개발 키. 실제 데이터에 쓰지 않는다.
+      APP_CRYPTO_KEYS: mock:Z3bJh7NJazGdPGpIygsFnLpT5xsCjxPwd5medFg7ZdU=
+      APP_CRYPTO_ACTIVE_KEY_ID: mock
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
