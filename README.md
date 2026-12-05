@@ -47,6 +47,8 @@ docker compose --profile mock up --build
 
 `develop`, `production`의 DB 접속 정보는 환경변수(`SPRING_DATASOURCE_URL` 등)로 넣는다. 비밀값은 repo에 두지 않는다.
 
+`develop`, `production`에는 민감정보 암호화 키도 환경변수로 넣어야 앱이 뜬다. `APP_CRYPTO_KEYS`는 `v1:{openssl rand -base64 32로 만든 키}` 형식이고, `APP_CRYPTO_ACTIVE_KEY_ID`는 `v1`이다. 키를 잃으면 암호화한 데이터를 복구할 수 없으니 서버 밖에도 따로 보관한다. 교체 절차는 [ADR 0026](documents/adr/0026-sensitive-data-column-encryption.md)에 있다.
+
 프론트처럼 다른 Origin에서 부르려면 그 Origin을 `APP_CORS_ALLOWED_ORIGINS`에 쉼표로 넣는다. `*` 패턴을 쓸 수 있고, 비우면 허용하지 않는다. mock 서버는 `http://localhost:5173`(Vite 기본 포트)을 허용한다.
 
 ## 문서

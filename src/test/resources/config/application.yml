@@ -1,0 +1,6 @@
+# 테스트에만 더해지는 설정(main의 application.yml 위에 얹힌다).
+app:
+  crypto:
+    # 테스트 전용 키. 실제 데이터에 쓰지 않는다.
+    keys: test:mTUSDOVB5JtKcEPdXDglyBcUquXWPyRB27Ytb0waF9Q=
+    active-key-id: test
