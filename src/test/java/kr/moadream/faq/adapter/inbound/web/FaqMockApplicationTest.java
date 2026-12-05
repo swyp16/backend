@@ -37,6 +37,14 @@ class FaqMockApplicationTest {
     }
 
     @Test
+    void mock_프로필도_틀린_키는_거절하고_공개_FAQ_조회는_허용한다() throws Exception {
+        mvc.perform(get("/v1/admin/faqs").header("X-Backoffice-Secret-Key", "wrong-test-key"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mvc.perform(get("/v1/support/faqs")).andExpect(status().isOk());
+    }
+
+    @Test
     void mock_관리자_쓰기에도_중복_키와_Accept_검증을_적용한다() throws Exception {
         mvc.perform(patch("/v1/admin/faqs/000000000001/visibility")
                         .header("X-Backoffice-Secret-Key", "mock-profile-test-key")
