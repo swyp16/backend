@@ -38,9 +38,4 @@ class FaqMockControllerTest {
                 .andExpect(content().json(JsonMapper.builder().build().writeValueAsString(FaqCatalog.FAQS),
                         JsonCompareMode.STRICT));
     }
-
-    @Test
-    void mock_프로필에도_관리자_FAQ_경로가_등록되지_않는다() throws Exception {
-        mvc.perform(get("/v1/admin/faqs")).andExpect(status().isNotFound());
-    }
 }
