@@ -20,12 +20,27 @@ class FaqJpaEntity extends BaseEntity {
     private int displayOrder;
 
     @Column(nullable = false)
-    private boolean visible = true;
+    private boolean visible;
 
     protected FaqJpaEntity() {
     }
 
+    FaqJpaEntity(Faq faq) {
+        displayOrder = faq.displayOrder();
+        apply(faq);
+    }
+
+    void apply(Faq faq) {
+        question = faq.question();
+        answer = faq.answer();
+        visible = faq.visible();
+    }
+
+    int displayOrder() {
+        return displayOrder;
+    }
+
     Faq toDomain() {
-        return new Faq(getId(), question, answer, displayOrder, visible);
+        return new Faq(getId(), question, answer, displayOrder, visible, getUpdatedAt());
     }
 }
