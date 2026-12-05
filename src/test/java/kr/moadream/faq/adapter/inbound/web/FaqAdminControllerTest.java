@@ -155,6 +155,8 @@ class FaqAdminControllerTest {
             application/json;q=0, */*;q=1        | 406
             application/json;q=1, */*;q=0        | 201
             application/xml, application/json;q=0.5 | 201
+            application/json;profile=example;q=0, application/json;q=1 | 201
+            application/json;profile=example;q=1 | 406
             """)
     @Transactional
     void 응답_JSON을_허용하는_등록_요청만_DB에_행을_남긴다(String accept, int expectedStatus) throws Exception {

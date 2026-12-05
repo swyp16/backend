@@ -24,7 +24,7 @@
 | `PATCH /v1/admin/faqs/{id}` | `{"question":"수정한 질문","answer":"수정한 답변"}` | 200, 수정한 FAQ |
 | `PATCH /v1/admin/faqs/{id}/visibility` | `{"visible":false}` 또는 `{"visible":true}` | 200, 요청한 노출 상태가 반영된 FAQ |
 
-JSON 요청에는 `Content-Type: application/json`을 사용한다. 중복 JSON 키는 400으로 거절한다. `Accept`를 지정할 때는 `application/json, application/problem+json`을 함께 허용한다. 관리자 쓰기 요청에서 성공 응답 `application/json`을 허용하지 않으면 유스케이스를 실행하기 전에 406으로 거절한다. 가장 구체적으로 일치하는 범위의 품질 값을 따르므로 `application/json;q=0, */*;q=1`도 406이다.
+JSON 요청에는 `Content-Type: application/json`을 사용한다. 중복 JSON 키는 400으로 거절한다. `Accept`를 지정할 때는 `application/json, application/problem+json`을 함께 허용한다. 관리자 쓰기 요청에서 성공 응답 `application/json`을 허용하지 않으면 유스케이스를 실행하기 전에 406으로 거절한다. 성공 응답은 미디어 매개변수가 없는 JSON이므로 `profile` 등을 요구하는 범위는 일치하지 않는다. 일치하는 범위 중 가장 구체적인 범위의 품질 값을 적용한다. `application/json;q=0, */*;q=1`은 406이고, `application/json;profile=example;q=0, application/json;q=1`은 일반 JSON을 허용한다.
 
 관리자 응답의 각 항목은 다음 형식으로 제공한다.
 
