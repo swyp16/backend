@@ -2,8 +2,8 @@ CREATE TABLE faqs (
     id            VARCHAR(12) PRIMARY KEY,
     created_at    TIMESTAMPTZ NOT NULL,
     updated_at    TIMESTAMPTZ NOT NULL,
-    question      TEXT NOT NULL,
-    answer        TEXT NOT NULL,
+    question      VARCHAR(50) NOT NULL,
+    answer        VARCHAR(500) NOT NULL,
     display_order INTEGER NOT NULL CHECK (display_order >= 0)
 );
 
