@@ -42,6 +42,19 @@ class FaqTest {
     }
 
     @Test
+    void 등록과_수정은_최대_길이까지만_허용한다() {
+        String question = "가".repeat(Faq.QUESTION_MAX_LENGTH);
+        String answer = "나".repeat(Faq.ANSWER_MAX_LENGTH);
+        Faq draft = Faq.register(question, answer, 0);
+
+        assertThat(draft.edit(question, answer)).isEqualTo(draft);
+        assertThatThrownBy(() -> Faq.register(question + "가", answer, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Faq.register(question, answer + "나", 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> draft.edit(question + "가", answer)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> draft.edit(question, answer + "나")).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void 등록은_음수_표시_순서를_거절한다() {
         assertThatThrownBy(() -> Faq.register("질문", "답변", -1)).isInstanceOf(IllegalArgumentException.class);
     }

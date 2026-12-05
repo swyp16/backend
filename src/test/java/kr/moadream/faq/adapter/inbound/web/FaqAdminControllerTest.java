@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import kr.moadream.TestcontainersConfiguration;
+import kr.moadream.faq.domain.Faq;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -202,6 +203,55 @@ class FaqAdminControllerTest {
         assertHiddenFaqUnchanged();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class)).isEqualTo(before);
         mvc.perform(get(PUBLIC)).andExpect(content().json("[]", JsonCompareMode.STRICT));
+    }
+
+    @Test
+    @Transactional
+    void 최대_길이를_넘는_질문이나_답변의_등록과_수정은_DB를_변경하지_않는다() throws Exception {
+        insertHiddenFaq();
+        Long before = jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class);
+        List<String> tooLong = List.of(
+                faqBody("가".repeat(Faq.QUESTION_MAX_LENGTH + 1), "답변"),
+                faqBody("질문", "가".repeat(Faq.ANSWER_MAX_LENGTH + 1)));
+
+        for (String body : tooLong) {
+            expectBadRequest(post(ADMIN), body);
+            expectBadRequest(patch(ADMIN + "/{id}", HIDDEN_ID), body);
+        }
+
+        assertHiddenFaqUnchanged();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class)).isEqualTo(before);
+    }
+
+    @Test
+    @Transactional
+    void 최대_길이와_같은_질문과_답변은_등록과_수정에_그대로_저장된다() throws Exception {
+        insertHiddenFaq();
+        String question = "가".repeat(Faq.QUESTION_MAX_LENGTH);
+        String answer = "나".repeat(Faq.ANSWER_MAX_LENGTH);
+        String body = faqBody(question, answer);
+
+        var created = mvc.perform(admin(json(post(ADMIN), body)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.question").value(question))
+                .andExpect(jsonPath("$.answer").value(answer))
+                .andReturn();
+        String id = JsonMapper.builder().build().readTree(created.getResponse().getContentAsString())
+                .get("id").stringValue();
+        mvc.perform(admin(json(patch(ADMIN + "/{id}", HIDDEN_ID), body)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.question").value(question))
+                .andExpect(jsonPath("$.answer").value(answer));
+
+        for (String saved : List.of(id, HIDDEN_ID)) {
+            assertThat(jdbc.queryForMap("SELECT question, answer FROM faqs WHERE id = ?", saved))
+                    .containsEntry("question", question)
+                    .containsEntry("answer", answer);
+        }
+    }
+
+    private static String faqBody(String question, String answer) {
+        return "{\"question\":\"" + question + "\",\"answer\":\"" + answer + "\"}";
     }
 
     private void insertHiddenFaq() {

@@ -10,10 +10,10 @@ import kr.moadream.faq.domain.Faq;
 @Table(name = "faqs")
 class FaqJpaEntity extends BaseEntity {
 
-    @Column(nullable = false, columnDefinition = "text")
+    @Column(nullable = false, length = Faq.QUESTION_MAX_LENGTH)
     private String question;
 
-    @Column(nullable = false, columnDefinition = "text")
+    @Column(nullable = false, length = Faq.ANSWER_MAX_LENGTH)
     private String answer;
 
     @Column(name = "display_order", nullable = false)
