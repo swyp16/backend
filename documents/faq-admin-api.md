@@ -24,7 +24,7 @@
 | `PATCH /v1/admin/faqs/{id}` | `{"question":"수정한 질문","answer":"수정한 답변"}` | 200, 수정한 FAQ |
 | `PATCH /v1/admin/faqs/{id}/visibility` | `{"visible":false}` 또는 `{"visible":true}` | 200, 요청한 노출 상태가 반영된 FAQ |
 
-JSON 요청에는 `Content-Type: application/json`을 사용한다. `Accept`를 지정할 때는 `application/json, application/problem+json`을 함께 허용한다. 성공 응답 `application/json`을 허용하지 않는 요청은 유스케이스를 실행하기 전에 406으로 거절한다.
+JSON 요청에는 `Content-Type: application/json`을 사용한다. 중복 JSON 키는 400으로 거절한다. `Accept`를 지정할 때는 `application/json, application/problem+json`을 함께 허용한다. 관리자 쓰기 요청에서 성공 응답 `application/json`을 허용하지 않으면 유스케이스를 실행하기 전에 406으로 거절한다. 가장 구체적으로 일치하는 범위의 품질 값을 따르므로 `application/json;q=0, */*;q=1`도 406이다.
 
 관리자 응답의 각 항목은 다음 형식으로 제공한다.
 
@@ -49,6 +49,8 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. `Accept`를 
 PostgreSQL 단일 `bigint` advisory lock 키 `0x464151`은 FAQ 표시 순서 할당에 예약한다. 같은 DB를 쓰는 모든 백엔드 인스턴스는 동일한 키를 사용한다. 관리자 등록은 `READ COMMITTED` 트랜잭션에서 잠금을 획득한 뒤 최대 표시 순서를 조회하고 저장한다. 잠금은 커밋 또는 롤백 시 해제된다. FAQ를 직접 삽입하는 별도 작성자는 이 직렬화에 참여하지 않으므로 14-107은 백엔드 등록 경로를 사용한다.
 
 내용 수정과 노출 변경은 대상 행을 잠근다. 화면을 열었을 때의 상태나 버전을 비교하는 계약은 아직 없다. 예전 노출 요청이 지연되어 더 최근의 숨김 이후에 처리되면 다시 노출될 수 있으므로, 백오피스는 변경 요청을 자동 재시도하지 않는다.
+
+등록이 커밋된 뒤 응답을 받지 못한 경우에는 운영자가 목록에서 저장 여부를 확인한 뒤 다시 제출한다. 같은 요청을 재제출하면 별도 FAQ가 등록되어 즉시 노출될 수 있다. 서버 측 멱등성은 별도 요구사항이다.
 
 ## HTTP 오류 계약
 

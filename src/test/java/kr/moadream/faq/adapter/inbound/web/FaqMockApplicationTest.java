@@ -1,6 +1,8 @@
 package kr.moadream.faq.adapter.inbound.web;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.handler;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -11,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -30,5 +34,19 @@ class FaqMockApplicationTest {
                 .andExpect(status().isOk())
                 .andExpect(handler().handlerType(FaqAdminMockController.class))
                 .andExpect(jsonPath("$[0].id").value("000000000001"));
+    }
+
+    @Test
+    void mock_관리자_쓰기에도_중복_키와_Accept_검증을_적용한다() throws Exception {
+        mvc.perform(patch("/v1/admin/faqs/000000000001/visibility")
+                        .header("X-Backoffice-Secret-Key", "mock-profile-test-key")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"visible\":false,\"visible\":true}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+        mvc.perform(post("/v1/admin/faqs")
+                        .header("X-Backoffice-Secret-Key", "mock-profile-test-key")
+                        .header(HttpHeaders.ACCEPT, "application/json;q=0, */*;q=1")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"질문\",\"answer\":\"답변\"}"))
+                .andExpect(status().isNotAcceptable());
     }
 }
