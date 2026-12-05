@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import kr.moadream.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -37,6 +40,7 @@ class FaqAdminControllerTest {
     private static final String PUBLIC = "/v1/support/faqs";
     private static final String HEADER = "X-Backoffice-Secret-Key";
     private static final String TEST_KEY = "admin-http-test-key";
+    private static final String HIDDEN_ID = "000000000042";
     private static final String FAQ = """
             {"question":"등록 질문","answer":"등록 답변"}
             """;
@@ -137,14 +141,81 @@ class FaqAdminControllerTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class)).isEqualTo(before);
     }
 
-    @Test
-    void 응답을_받을_수_없는_등록_요청은_DB에_행을_남기지_않는다() throws Exception {
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "NONE", textBlock = """
+            NONE                                | 201
+            application/json                    | 201
+            application/json;q=1                | 201
+            application/json;q=0.5              | 201
+            application/json;q=0                | 406
+            application/xml                     | 406
+            */*                                 | 201
+            */*;q=0                             | 406
+            application/json;q=0, */*;q=1        | 406
+            application/json;q=1, */*;q=0        | 201
+            application/xml, application/json;q=0.5 | 201
+            """)
+    @Transactional
+    void 응답_JSON을_허용하는_등록_요청만_DB에_행을_남긴다(String accept, int expectedStatus) throws Exception {
         Long before = jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class);
+        var request = admin(json(post(ADMIN), FAQ));
+        if (accept != null) {
+            request.header(HttpHeaders.ACCEPT, accept);
+        }
 
-        mvc.perform(admin(json(post(ADMIN), FAQ)).accept(MediaType.APPLICATION_XML))
+        mvc.perform(request).andExpect(status().is(expectedStatus));
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class))
+                .isEqualTo(before + (expectedStatus == 201 ? 1 : 0));
+    }
+
+    @Test
+    @Transactional
+    void JSON을_거절한_내용과_노출_변경은_DB를_변경하지_않는다() throws Exception {
+        insertHiddenFaq();
+
+        mvc.perform(admin(json(patch(ADMIN + "/{id}", HIDDEN_ID), FAQ))
+                        .header(HttpHeaders.ACCEPT, "application/json;q=0"))
+                .andExpect(status().isNotAcceptable());
+        mvc.perform(admin(json(patch(ADMIN + "/{id}/visibility", HIDDEN_ID), "{\"visible\":true}"))
+                        .header(HttpHeaders.ACCEPT, "application/json;q=0"))
                 .andExpect(status().isNotAcceptable());
 
+        assertHiddenFaqUnchanged();
+    }
+
+    @Test
+    @Transactional
+    void 중복_필드를_포함한_등록과_수정과_노출_변경은_DB를_변경하지_않는다() throws Exception {
+        insertHiddenFaq();
+        Long before = jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class);
+        List<String> duplicateContent = List.of(
+                "{\"question\":\"첫 질문\",\"answer\":\"답변\",\"question\":\"마지막 질문\"}",
+                "{\"question\":\"질문\",\"answer\":\"첫 답변\",\"answer\":\"마지막 답변\"}");
+
+        for (String body : duplicateContent) {
+            expectBadRequest(post(ADMIN), body);
+            expectBadRequest(patch(ADMIN + "/{id}", HIDDEN_ID), body);
+        }
+        expectBadRequest(patch(ADMIN + "/{id}/visibility", HIDDEN_ID), "{\"visible\":false,\"visible\":true}");
+
+        assertHiddenFaqUnchanged();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM faqs", Long.class)).isEqualTo(before);
+        mvc.perform(get(PUBLIC)).andExpect(content().json("[]", JsonCompareMode.STRICT));
+    }
+
+    private void insertHiddenFaq() {
+        jdbc.update("""
+                INSERT INTO faqs (id, created_at, updated_at, question, answer, display_order, visible)
+                VALUES (?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, 0, false)
+                """, HIDDEN_ID, "기존 질문", "기존 답변");
+    }
+
+    private void assertHiddenFaqUnchanged() {
+        assertThat(jdbc.queryForMap("SELECT question, answer, visible FROM faqs WHERE id = ?", HIDDEN_ID))
+                .containsEntry("question", "기존 질문")
+                .containsEntry("answer", "기존 답변")
+                .containsEntry("visible", false);
     }
 
     private void expectUnauthorized(MockHttpServletRequestBuilder request) throws Exception {
