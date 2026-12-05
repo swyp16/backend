@@ -75,6 +75,15 @@ API를 만들 때 mock 컨트롤러도 함께 만든다.
 - **enum:** `@Enumerated(EnumType.STRING)`으로 저장하고 컬럼은 `VARCHAR`다. 순서값이나 PostgreSQL enum 타입은 쓰지 않는다.
 - **삭제:** 기본은 물리 삭제다. 참여 내역과 입금 상태 이력은 지우지 않는다. 회원 탈퇴 시 개인정보(이름, 계좌번호) 처리는 회원 기능 담당자가 정한다.
 
+## 민감정보
+
+계좌번호와 예금주 이름이 대상이다([ADR 0026](adr/0026-sensitive-data-column-encryption.md)).
+
+- **저장:** 엔티티 필드에 `@Convert(converter = EncryptedStringConverter.class)`를 붙이고 컬럼은 `VARCHAR(255)`로 만든다. 암호화한 컬럼으로는 검색, 정렬, unique 제약을 할 수 없다. jOOQ로 읽으면 암호문이 나온다.
+- **toString:** 이 값을 가진 요청·응답 DTO와 도메인 record는 `toString`을 재정의해 값을 가린다(`accountNumber=***`).
+- **로그:** 요청 본문과 이 값을 로그에 남기지 않는다. 예외 메시지에도 넣지 않는다.
+- **키:** 환경변수 `APP_CRYPTO_KEYS`, `APP_CRYPTO_ACTIVE_KEY_ID`로 넣는다. 교체 절차는 ADR 0026에 있다.
+
 ## DB
 
 - **스키마 변경:** Flyway로 한다(`src/main/resources/db/migration/V{번호}__{설명}.sql`, 하위 폴더도 된다). 앱은 스키마를 만들지 않고 검증만 한다(`ddl-auto: validate`).
