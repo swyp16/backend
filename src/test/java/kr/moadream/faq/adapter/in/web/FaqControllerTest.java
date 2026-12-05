@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
 import kr.moadream.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +17,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -34,22 +32,22 @@ class FaqControllerTest {
     @Test
     @Transactional
     void 비로그인_요청은_노출된_FAQ만_표시_순서와_ID_순으로_반환한다() throws Exception {
-        List<FaqResponse> drafts = FaqCatalog.FAQS;
-        for (int index = drafts.size() - 1; index >= 0; index--) {
-            FaqResponse draft = drafts.get(index);
-            int displayOrder = (drafts.size() - 1 - index) / 2;
-            insertFaq("00000000000" + index, draft, displayOrder, true);
-        }
         String hiddenId = "000000000010";
-        insertFaq(hiddenId, new FaqResponse("숨긴 질문", "숨긴 답변"), 0, false);
+        insertFaq("000000000003", "두 번째 질문", "두 번째 답변", 2, true);
+        insertFaq("000000000001", "세 번째 질문", "세 번째 답변", 7, true);
+        insertFaq("000000000002", "첫 번째 질문", "첫 번째 답변", 2, true);
+        insertFaq(hiddenId, "숨긴 질문", "숨긴 답변", 0, false);
 
-        List<FaqResponse> expected = List.of(
-                drafts.get(4), drafts.get(5), drafts.get(2), drafts.get(3), drafts.get(0), drafts.get(1));
         mvc.perform(get("/v1/support/faqs"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(content().json(JsonMapper.builder().build().writeValueAsString(expected),
-                        JsonCompareMode.STRICT));
+                .andExpect(content().json("""
+                        [
+                            {"question": "첫 번째 질문", "answer": "첫 번째 답변"},
+                            {"question": "두 번째 질문", "answer": "두 번째 답변"},
+                            {"question": "세 번째 질문", "answer": "세 번째 답변"}
+                        ]
+                        """, JsonCompareMode.STRICT));
         assertThat(jdbc.queryForObject("SELECT visible FROM faqs WHERE id = ?", Boolean.class, hiddenId))
                 .isFalse();
     }
@@ -67,10 +65,10 @@ class FaqControllerTest {
                 .andExpect(status().isMethodNotAllowed());
     }
 
-    private void insertFaq(String id, FaqResponse draft, int displayOrder, boolean visible) {
+    private void insertFaq(String id, String question, String answer, int displayOrder, boolean visible) {
         jdbc.update("""
                 INSERT INTO faqs (id, created_at, updated_at, question, answer, display_order, visible)
                 VALUES (?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, ?, ?)
-                """, id, draft.question(), draft.answer(), displayOrder, visible);
+                """, id, question, answer, displayOrder, visible);
     }
 }
