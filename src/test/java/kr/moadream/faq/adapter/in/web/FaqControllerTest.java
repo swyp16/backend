@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import kr.moadream.TestcontainersConfiguration;
+import kr.moadream.faq.application.port.in.ManageFaqUseCase;
+import kr.moadream.faq.application.port.in.ReadAdminFaqUseCase;
+import kr.moadream.faq.domain.Faq;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,6 +31,12 @@ class FaqControllerTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    ManageFaqUseCase manageFaqs;
+
+    @Autowired
+    ReadAdminFaqUseCase adminFaqs;
 
     @Test
     @Transactional
@@ -63,6 +72,42 @@ class FaqControllerTest {
     void 공개_FAQ_경로에는_등록_요청을_처리하는_메서드가_없다() throws Exception {
         mvc.perform(post("/v1/support/faqs"))
                 .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    @Transactional
+    void 등록한_FAQ는_수정과_숨김과_재노출이_공개_조회에_반영된다() throws Exception {
+        Faq registered = manageFaqs.registerFaq("첫 질문", "첫 답변");
+        assertThat(registered.id()).matches("[0-9A-Za-z]{12}");
+        assertThat(registered.updatedAt()).isNotNull();
+        mvc.perform(get("/v1/support/faqs"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        [{"question":"첫 질문","answer":"첫 답변"}]
+                        """, JsonCompareMode.STRICT));
+
+        manageFaqs.updateFaq(registered.id(), "수정한 질문", "수정한 답변");
+        Faq hidden = manageFaqs.changeVisibility(registered.id(), false);
+        assertThat(adminFaqs.getFaq(registered.id())).isEqualTo(hidden);
+        assertThat(adminFaqs.listAdminFaqs()).containsExactly(hidden);
+        assertThat(hidden.displayOrder()).isEqualTo(registered.displayOrder());
+        assertThat(hidden.visible()).isFalse();
+        mvc.perform(get("/v1/support/faqs"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]", JsonCompareMode.STRICT));
+
+        manageFaqs.changeVisibility(registered.id(), true);
+        mvc.perform(get("/v1/support/faqs"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        [{"question":"수정한 질문","answer":"수정한 답변"}]
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void 인증_정책이_연결되기_전에는_관리자_FAQ_경로가_등록되지_않는다() throws Exception {
+        mvc.perform(get("/v1/admin/faqs")).andExpect(status().isNotFound());
+        mvc.perform(post("/v1/admin/faqs")).andExpect(status().isNotFound());
     }
 
     private void insertFaq(String id, String question, String answer, int displayOrder, boolean visible) {
