@@ -1,13 +1,14 @@
-package kr.moadream.support;
+package kr.moadream.faq.adapter.outbound.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import kr.moadream.common.persistence.BaseEntity;
+import kr.moadream.faq.domain.Faq;
 
 @Entity
 @Table(name = "faqs")
-class Faq extends BaseEntity {
+class FaqJpaEntity extends BaseEntity {
 
     @Column(nullable = false, columnDefinition = "text")
     private String question;
@@ -21,14 +22,10 @@ class Faq extends BaseEntity {
     @Column(nullable = false)
     private boolean visible = true;
 
-    protected Faq() {
+    protected FaqJpaEntity() {
     }
 
-    String getQuestion() {
-        return question;
-    }
-
-    String getAnswer() {
-        return answer;
+    Faq toDomain() {
+        return new Faq(getId(), question, answer, displayOrder, visible);
     }
 }

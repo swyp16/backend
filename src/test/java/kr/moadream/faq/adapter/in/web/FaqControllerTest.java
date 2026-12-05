@@ -1,4 +1,4 @@
-package kr.moadream.support;
+package kr.moadream.faq.adapter.in.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -52,6 +52,13 @@ class FaqControllerTest {
                         JsonCompareMode.STRICT));
         assertThat(jdbc.queryForObject("SELECT visible FROM faqs WHERE id = ?", Boolean.class, hiddenId))
                 .isFalse();
+    }
+
+    @Test
+    void 데이터가_없는_DB에서는_빈_배열을_반환한다() throws Exception {
+        mvc.perform(get("/v1/support/faqs"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]", JsonCompareMode.STRICT));
     }
 
     @Test
