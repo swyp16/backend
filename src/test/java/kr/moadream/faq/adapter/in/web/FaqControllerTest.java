@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,6 +29,9 @@ class FaqControllerTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    RequestMappingHandlerMapping requestMappingHandlerMapping;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -106,6 +110,9 @@ class FaqControllerTest {
 
     @Test
     void 인증_정책이_연결되기_전에는_관리자_FAQ_경로가_등록되지_않는다() throws Exception {
+        assertThat(requestMappingHandlerMapping.getHandlerMethods().keySet())
+                .flatExtracting(mapping -> mapping.getPatternValues())
+                .noneMatch(path -> path.equals("/v1/admin/faqs") || path.startsWith("/v1/admin/faqs/"));
         mvc.perform(get("/v1/admin/faqs")).andExpect(status().isNotFound());
         mvc.perform(post("/v1/admin/faqs")).andExpect(status().isNotFound());
     }
