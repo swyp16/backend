@@ -1,4 +1,4 @@
-package kr.moadream.support;
+package kr.moadream.faq.adapter.in.web;
 
 import java.util.List;
 
