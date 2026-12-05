@@ -41,7 +41,8 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. 중복 JSON 
 
 - 등록과 내용 수정은 공백이 아닌 `question`, `answer`를 모두 요구한다. 노출 상태만 바꿀 때는 `visible`에 JSON 불리언을 명시한다. 같은 상태를 다시 지정해도 상태는 그대로다.
 - ID는 서버가 NanoID 12자로 생성한다. 등록은 숨긴 FAQ를 포함한 최대 표시 순서 다음에 배치한다. 처음 등록하는 항목의 표시 순서는 0이다. 수정·숨김·재노출은 표시 순서를 보존한다.
-- 신규 FAQ는 등록 즉시 노출한다. 초기 FAQ는 Flyway 대신 백오피스 운영자가 등록한다. 새 DB의 목록은 등록 전까지 비어 있다. 질문·답변 길이 상한은 미확정이다.
+- 신규 FAQ는 등록 즉시 노출한다. 초기 FAQ는 Flyway 대신 백오피스 운영자가 등록한다. 새 DB의 목록은 등록 전까지 비어 있다.
+- 질문은 최대 50자, 답변은 최대 500자다. 등록 또는 수정 요청이 이 상한을 넘으면 400 `BAD_REQUEST`를 반환하고 저장하지 않는다.
 - 목록은 `displayOrder`, `id` 오름차순을 따른다. 결과가 없으면 `[]`를 반환한다. 백오피스는 같은 목록에서 전체·노출·숨김 필터와 건수를 표시할 수 있다. 단일 FAQ는 ID로 읽는다.
 
 ### 표시 순서와 트랜잭션
@@ -58,7 +59,7 @@ PostgreSQL 단일 `bigint` advisory lock 키 `0x464151`은 FAQ 표시 순서 할
 
 | 상태 | 코드 | 상황 |
 |---|---|---|
-| 400 | `BAD_REQUEST` | 잘못된 JSON, 필수값 누락·공백, 잘못된 필드 타입 |
+| 400 | `BAD_REQUEST` | 잘못된 JSON, 필수값 누락·공백, 잘못된 필드 타입, 질문·답변 길이 상한 초과 |
 | 401 | `UNAUTHORIZED` | 인증 정보 누락·실패 |
 | 403 | `FORBIDDEN` | 인증된 호출자에게 FAQ 관리자 권한이 없음 |
 | 404 | `FAQ_NOT_FOUND` | 상세 조회 또는 변경할 FAQ가 없음 |
@@ -83,4 +84,6 @@ PostgreSQL 단일 `bigint` advisory lock 키 `0x464151`은 FAQ 표시 순서 할
 
 ## 14-107 백오피스 연결
 
-목록과 상세 화면은 조회 API를 사용한다. 등록·수정·숨김·재노출은 대응하는 API를 호출하고 응답으로 화면을 갱신한다. 14-107은 `BACKOFFICE_FAQ_BASE_URL`을 백엔드 주소로 설정하고, `BACKOFFICE_FAQ_SECRET_KEY`를 백엔드의 `APP_ADMIN_SECRET_KEY`와 같은 값으로 주입한다. 백오피스의 `faqServiceAuthentication` 인터셉터가 이 설정을 읽어 헤더에 넣는다. 외부 설정과 인터셉터가 모두 준비된 뒤 `BACKOFFICE_FAQ_ENABLED=true`를 설정한다. 쓰기 요청을 자동 재시도하지 않는다. 표시 순서와 저장 결과는 백엔드 응답을 기준으로 한다.
+백엔드 관리자 API는 구현되어 있다. [백오피스 PR #4](https://github.com/swyp16/backoffice/pull/4)는 머지 없이 닫혔다. 그 PR의 클라이언트에는 `faqServiceAuthentication` 인터셉터를 주입하는 지점이 있고, 키를 읽어 헤더에 넣는 구현과 실제 환경의 종단 간 검증은 14-107에 남아 있다.
+
+14-107의 연결 계획은 `BACKOFFICE_FAQ_BASE_URL`을 백엔드 주소로 설정하고, `BACKOFFICE_FAQ_SECRET_KEY`에 백엔드의 `APP_ADMIN_SECRET_KEY`와 같은 값을 주입하는 것이다. 백오피스 인터셉터는 이 값을 `X-Backoffice-Secret-Key` 헤더로 보낸다. 외부 설정과 인터셉터를 준비한 뒤 `BACKOFFICE_FAQ_ENABLED=true`로 활성화하고, 운영자 로그인부터 등록·수정·노출 변경과 공개 조회 반영까지 검증한다. 쓰기 요청을 자동 재시도하지 않는다. 표시 순서와 저장 결과는 백엔드 응답을 기준으로 한다.
