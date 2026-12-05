@@ -31,21 +31,4 @@ class Faq extends BaseEntity {
     String getAnswer() {
         return answer;
     }
-
-    int getDisplayOrder() {
-        return displayOrder;
-    }
-
-    boolean isVisible() {
-        return visible;
-    }
-
-    void updateContent(String question, String answer) {
-        this.question = question;
-        this.answer = answer;
-    }
-
-    void hide() {
-        visible = false;
-    }
 }
