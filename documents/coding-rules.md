@@ -3,6 +3,7 @@
 ## 패키지와 API
 
 - 도메인별로 패키지를 나눈다: `kr.moadream.<도메인>` (예: `member`, `wish`, `funding`, `message`, `support`)
+- 포트·어댑터 패키지의 방향은 `inbound`, `outbound`로 표기한다. 포트는 `application.port.inbound`와 `application.port.outbound`, 어댑터는 `adapter.inbound`와 `adapter.outbound`에 둔다.
 - 경로는 `/v1/<도메인>/<리소스>`다. 메서드는 GET, POST, DELETE를 쓰고, 필요할 때만 PUT, PATCH를 쓴다.
 - 요청·응답 DTO는 record이고 이름은 `*Request`, `*Response`다. 엔티티를 받지 않는다.
 - 요청한 회원의 ID는 `*Api` 인터페이스 메서드에 `@LoginMemberId String memberId` 파라미터를 두어 받는다.

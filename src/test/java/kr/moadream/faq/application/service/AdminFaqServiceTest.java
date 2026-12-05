@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import kr.moadream.faq.application.port.in.FaqNotFoundException;
+import kr.moadream.faq.application.port.inbound.FaqNotFoundException;
 import kr.moadream.faq.application.port.outbound.AdminFaqPort;
 import kr.moadream.faq.domain.Faq;
 import org.junit.jupiter.api.Test;

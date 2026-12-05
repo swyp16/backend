@@ -1,4 +1,4 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
