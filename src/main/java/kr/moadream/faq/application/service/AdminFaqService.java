@@ -1,9 +1,9 @@
 package kr.moadream.faq.application.service;
 
 import java.util.List;
-import kr.moadream.faq.application.port.in.FaqNotFoundException;
-import kr.moadream.faq.application.port.in.ManageFaqUseCase;
-import kr.moadream.faq.application.port.in.ReadAdminFaqUseCase;
+import kr.moadream.faq.application.port.inbound.FaqNotFoundException;
+import kr.moadream.faq.application.port.inbound.ManageFaqUseCase;
+import kr.moadream.faq.application.port.inbound.ReadAdminFaqUseCase;
 import kr.moadream.faq.application.port.outbound.AdminFaqPort;
 import kr.moadream.faq.domain.Faq;
 import org.springframework.stereotype.Service;

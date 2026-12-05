@@ -1,4 +1,4 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
 import java.util.List;
 import org.springframework.context.annotation.Profile;

@@ -1,4 +1,4 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
 record FaqResponse(String question, String answer) {
 }

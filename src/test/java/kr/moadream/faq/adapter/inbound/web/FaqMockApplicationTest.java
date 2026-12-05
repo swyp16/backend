@@ -1,7 +1,8 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.handler;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import kr.moadream.TestcontainersConfiguration;
@@ -12,25 +13,22 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.admin.secret-key=mock-profile-test-key")
 @AutoConfigureMockMvc
 @ActiveProfiles("mock")
 @Import(TestcontainersConfiguration.class)
 class FaqMockApplicationTest {
 
     @Autowired
-    RequestMappingHandlerMapping requestMappingHandlerMapping;
-
-    @Autowired
     MockMvc mvc;
 
     @Test
-    void mock_프로필에도_관리자_FAQ_경로가_등록되지_않는다() throws Exception {
-        assertThat(requestMappingHandlerMapping.getHandlerMethods().keySet())
-                .flatExtracting(mapping -> mapping.getPatternValues())
-                .noneMatch(path -> path.equals("/v1/admin/faqs") || path.startsWith("/v1/admin/faqs/"));
-        mvc.perform(get("/v1/admin/faqs")).andExpect(status().isNotFound());
+    void mock_프로필도_관리자_인증을_요구하고_정상_키에_mock_응답을_준다() throws Exception {
+        mvc.perform(get("/v1/admin/faqs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/v1/admin/faqs").header("X-Backoffice-Secret-Key", "mock-profile-test-key"))
+                .andExpect(status().isOk())
+                .andExpect(handler().handlerType(FaqAdminMockController.class))
+                .andExpect(jsonPath("$[0].id").value("000000000001"));
     }
 }

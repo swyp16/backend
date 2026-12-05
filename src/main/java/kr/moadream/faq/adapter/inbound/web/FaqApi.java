@@ -1,4 +1,4 @@
-package kr.moadream.faq.adapter.in.web;
+package kr.moadream.faq.adapter.inbound.web;
 
 import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
