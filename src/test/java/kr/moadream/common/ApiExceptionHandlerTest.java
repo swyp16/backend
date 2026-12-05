@@ -2,6 +2,8 @@ package kr.moadream.common;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -13,6 +15,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @AutoConfigureMockMvc(addFilters = false)
@@ -38,6 +42,25 @@ class ApiExceptionHandlerTest {
         assertProblem(mvc.get().uri("/test/none").exchange(), 404, "NOT_FOUND");
     }
 
+    // 민감정보(14-44): 검증 실패나 읽지 못한 요청의 오류 응답에 입력값을 되돌려주지 않는다.
+    @Test
+    void 검증_실패_응답에_입력값이_없다() {
+        MvcTestResult result = mvc.post().uri("/test/account").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"accountNumber\": \"110-1234-56789X\"}").exchange();
+
+        assertProblem(result, 400, "BAD_REQUEST");
+        assertThat(result).bodyText().doesNotContain("1234");
+    }
+
+    @Test
+    void 읽지_못한_요청_응답에_입력값이_없다() {
+        MvcTestResult result = mvc.post().uri("/test/account").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"accountNumber\": [\"110123456789\"]}").exchange();
+
+        assertProblem(result, 400, "BAD_REQUEST");
+        assertThat(result).bodyText().doesNotContain("1234");
+    }
+
     private static void assertProblem(MvcTestResult result, int status, String code) {
         assertThat(result).hasStatus(status)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
@@ -54,9 +77,16 @@ class ApiExceptionHandlerTest {
             throw e;
         }
 
+        @PostMapping("/test/account")
+        void account(@Valid @RequestBody AccountRequest request) {
+        }
+
         @GetMapping("/test/unexpected")
         void unexpected() {
             throw new IllegalStateException("boom");
         }
+    }
+
+    record AccountRequest(@Pattern(regexp = "[0-9]{10,14}") String accountNumber) {
     }
 }

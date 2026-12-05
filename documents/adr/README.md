@@ -32,3 +32,4 @@
 | [0022](0022-hotfix-to-production.md) | 핫픽스는 `hotfix/{이슈 키}` → `production`으로 넣고, 봇이 `develop`에 되합친다 | 확정 (GitHub App 등록과 ruleset 적용은 나중에) | 14-49 |
 | [0023](0023-cd-ghcr-deploy.md) | 배포는 Actions가 GHCR 이미지로 서버 컨테이너를 바꾼다 | 확정 | 14-50 |
 | [0025](0025-member-auth-hexagonal.md) | 회원·인증은 헥사고날(포트·어댑터) 구조로 시작한다 | 확정 | 14-51 |
+| [0026](0026-sensitive-data-column-encryption.md) | 계좌번호·예금주는 컬럼 단위 AES-GCM으로 암호화하고, 키는 환경변수로 넣는다 | 확정 | 14-44 |

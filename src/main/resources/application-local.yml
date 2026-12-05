@@ -22,3 +22,7 @@ app:
   auth:
     jwt-secret: local-only-secret-local-only-secret
     cookie-secure: false
+  crypto:
+    # 로컬 전용 개발 키. 실제 데이터에 쓰지 않는다. develop·production은 환경변수로 넣는다(ADR 0026).
+    keys: local:yXQN6b9APguuqclO+OusE6tTTH3rd1FG7ZMclBnTjxQ=
+    active-key-id: local
