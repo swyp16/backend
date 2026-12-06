@@ -1,0 +1,38 @@
+package kr.moadream.member.adapter.outbound.persistence;
+
+import java.util.Optional;
+import kr.moadream.member.application.port.outbound.LoadMemberPort;
+import kr.moadream.member.application.port.outbound.SaveMemberPort;
+import kr.moadream.member.domain.Member;
+import kr.moadream.member.domain.SocialProvider;
+import org.springframework.stereotype.Component;
+
+@Component
+class MemberPersistenceAdapter implements LoadMemberPort, SaveMemberPort {
+
+    private final MemberJpaRepository members;
+
+    MemberPersistenceAdapter(MemberJpaRepository members) {
+        this.members = members;
+    }
+
+    @Override
+    public Optional<Member> findById(String id) {
+        return members.findById(id).map(MemberJpaEntity::toDomain);
+    }
+
+    @Override
+    public Optional<Member> findBySocialAccount(SocialProvider provider, String providerUserId) {
+        return members.findByProviderAndProviderUserId(provider, providerUserId).map(MemberJpaEntity::toDomain);
+    }
+
+    @Override
+    public Optional<Member> findByIdForUpdate(String id) {
+        return members.findForUpdateById(id).map(MemberJpaEntity::toDomain);
+    }
+
+    @Override
+    public Member saveNew(Member member) {
+        return members.save(MemberJpaEntity.from(member)).toDomain();
+    }
+}

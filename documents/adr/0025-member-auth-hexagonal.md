@@ -1,7 +1,7 @@
 # 0025. 회원·인증은 헥사고날(포트·어댑터) 구조로 시작한다
 
 - 상태: 확정
-- 날짜: 2026-12-03
+- 날짜: 2026-12-03 (패키지 이름 inbound·outbound는 12-06)
 - 이슈: 14-51
 
 ## 맥락
@@ -16,21 +16,22 @@
 
   ```
   kr.moadream.<도메인>
-  ├─ domain                 모델과 규칙. 순수 Java(Spring·JPA 없음)
+  ├─ domain                    모델과 규칙. 순수 Java(Spring·JPA 없음)
   ├─ application
-  │  ├─ port.in            유스케이스 인터페이스와 그 입출력 record
-  │  ├─ port.out           저장·발급처럼 바깥에 맡기는 일의 인터페이스
-  │  └─ service            port.in 구현. 트랜잭션을 연다
+  │  ├─ port.inbound          유스케이스 인터페이스와 그 입출력 record
+  │  ├─ port.outbound         저장·발급처럼 바깥에 맡기는 일의 인터페이스
+  │  └─ service               port.inbound 구현. 트랜잭션을 연다
   └─ adapter
-     ├─ in.web             컨트롤러, 요청·응답 DTO, 웹 설정
-     └─ out.<기술>         persistence(JPA) 등 port.out 구현
+     ├─ inbound.web           컨트롤러, 요청·응답 DTO, 웹 설정
+     └─ outbound.<기술>       persistence(JPA) 등 port.outbound 구현
   ```
 
-- JPA 엔티티는 `adapter.out.persistence`의 `*JpaEntity`이고, 도메인 모델과 서로 바꾼다(`from`, `toDomain`).
-- 다른 도메인은 그 도메인의 `application.port.in`으로만 부른다. `auth`가 회원을 만들고 잠글 때 `JoinMemberUseCase`, `LockMemberUseCase`를 쓴다.
+- 패키지 이름은 `inbound`·`outbound`다. `out`은 빌드 출력 폴더 이름으로 흔히 무시 목록에 들어 있어 쓰지 않는다.
+- JPA 엔티티는 `adapter.outbound.persistence`의 `*JpaEntity`이고, 도메인 모델과 서로 바꾼다(`from`, `toDomain`).
+- 다른 도메인은 그 도메인의 `application.port.inbound`로만 부른다. `auth`가 회원을 만들고 잠글 때 `JoinMemberUseCase`, `LockMemberUseCase`를 쓴다.
 - 서비스와 어댑터 구현 클래스는 package-private으로 두고, 포트 인터페이스와 도메인 모델만 public이다.
 - application은 Spring을 쓸 수 있다(`@Service`, `@Transactional`, 오류는 `ErrorResponseException` 상속, 코딩 규칙의 응답 형식).
-- ArchUnit이 경계를 막는다: domain은 `java.*`와 domain만 의존, application은 adapter에 의존하지 않음, adapter.in과 adapter.out은 서로 의존하지 않음, 다른 도메인은 port.in으로만.
+- ArchUnit이 경계를 막는다: domain은 `java.*`와 domain만 의존, application은 adapter에 의존하지 않음, adapter.inbound와 adapter.outbound는 서로 의존하지 않음, 다른 도메인은 port.inbound로만.
 
 ## 검토한 대안
 
@@ -43,7 +44,7 @@
 ## 트레이드오프
 
 - **얻는 것:**
-  - 다른 도메인이 쓸 수 있는 것이 port.in으로 드러나고, ArchUnit이 지킨다.
+  - 다른 도메인이 쓸 수 있는 것이 port.inbound로 드러나고, ArchUnit이 지킨다.
   - 도메인 규칙(예: 이름 1~20자)이 Spring·JPA 없이 도메인 모델에 있다.
   - 저장 방식이나 바깥 연결을 바꿀 때 어댑터만 바꾼다.
 - **잃는 것:**
