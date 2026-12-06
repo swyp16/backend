@@ -59,7 +59,7 @@ class FundingMockController implements FundingApi {
 }
 ```
 
-API를 만들 때 mock 컨트롤러도 함께 만든다.
+API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작과 mock 데이터 규칙은 [mock 서버](mock.md)에 있다.
 
 ## 엔티티와 테이블
 
@@ -79,7 +79,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다.
 
 ## DB
 
-- **스키마 변경:** Flyway로 한다(`src/main/resources/db/migration/V{번호}__{설명}.sql`, 하위 폴더도 된다). 앱은 스키마를 만들지 않고 검증만 한다(`ddl-auto: validate`).
+- **스키마 변경:** Flyway로 한다(`src/main/resources/db/migration/V{번호}__{설명}.sql`, 하위 폴더도 된다). 번호는 `develop`의 마지막 번호 다음이고, 열린 PR끼리 겹치면 나중에 머지하는 쪽이 rebase하며 번호를 올린다. 앱은 스키마를 만들지 않고 검증만 한다(`ddl-auto: validate`).
 - **쓰기와 조회:** 쓰기는 JPA로 한다. 메서드 이름 쿼리로 안 되는 조회는 jOOQ로 쓰고, `@Query`는 쓰지 않는다.
 - **jOOQ 코드:** 빌드 때 마이그레이션 SQL에서 자동으로 생성된다(`kr.moadream.jooq`). DB 접속은 필요 없다. jOOQ가 해석하지 못하는 구문(PL/pgSQL 함수 등)은 `-- [jooq ignore start]`와 `-- [jooq ignore stop]` 사이에 둔다. 테이블·컬럼을 만들거나 바꾸는 구문은 넣지 않는다. 넣으면 생성 코드에서 빠진다.
 - **SQL 문자열 금지:** 문자열을 받는 jOOQ API(`where("...")` 등)는 쓰지 않는다. 생성된 테이블과 컬럼으로 쿼리를 만든다.

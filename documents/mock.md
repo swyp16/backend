@@ -1,0 +1,30 @@
+# mock 서버
+
+프론트가 백엔드 구현을 기다리지 않고 붙을 수 있게, 같은 API를 고정 데이터로 응답하는 서버다([ADR 0008](adr/0008-mock-controller-profile.md)).
+
+## 띄우기
+
+```bash
+docker compose --profile mock up --build
+```
+
+- 주소는 http://localhost:8080 이고, Swagger는 http://localhost:8080/swagger-ui.html 이다.
+- `http://localhost:5173`(Vite 기본 포트)에서 부를 수 있다. 다른 Origin은 `compose.yaml`의 `APP_CORS_ALLOWED_ORIGINS`에 넣는다.
+- PostgreSQL도 같이 뜨지만 mock 컨트롤러는 DB를 쓰지 않는다.
+
+## 실제 서버와 다른 점
+
+- 모든 API가 mock 컨트롤러의 고정 데이터로 응답한다.
+- 로그인하지 않아도 모든 API를 부를 수 있다. 회원 정보가 필요한 API는 mock 회원(`Mock0Member1`, 김유나) 기준으로 응답한다.
+- 소셜 로그인 흐름(`/v1/auth/oauth2/**`)은 없다. 로그인 뒤 화면은 해당 API를 바로 불러 확인한다.
+- 연장(`POST /v1/auth/refresh`)과 로그아웃(`POST /v1/auth/logout`)은 아무것도 하지 않고 204를 돌려준다.
+- 요청 검증(`@Valid`)은 실제 서버와 같다. 형식이 틀리면 400이다.
+
+## mock 컨트롤러 작성
+
+- 인터페이스와 프로필 패턴은 [코딩 규칙의 mock](coding-rules.md#mock)을 따른다. API를 만들거나 바꾸면 mock 컨트롤러도 맞춘다.
+- 서비스나 DB를 부르지 않고 고정 데이터를 돌려준다.
+- 데이터는 Figma 화면에 나오는 값처럼 실제 같은 값으로 쓴다.
+- 같은 대상은 API마다 같은 값을 쓴다. 회원은 `Mock0Member1`(김유나, `yuna@example.com`)이다.
+- `@LoginMemberId`로 받는 `memberId`는 mock에서 `null`이다. 쓰지 않는다.
+- 화면 분기(빈 목록, 마감된 펀딩 등)를 보여줘야 하면 정해진 입력값으로 분기하고, 그 값을 `*Api`의 Swagger 설명에 적는다.

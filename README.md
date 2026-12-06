@@ -24,7 +24,7 @@ docker compose up -d                                        # 로컬 PostgreSQL
 - API 문서: http://localhost:8080/swagger-ui.html
 - 상태 확인: http://localhost:8080/actuator/health
 
-프론트 연동용 mock 서버는 아래로 띄운다. 주소는 같다.
+프론트 연동용 mock 서버는 아래로 띄운다. 주소는 같다. 동작은 [mock 서버](documents/mock.md)에 있다.
 
 ```bash
 docker compose --profile mock up --build
@@ -52,5 +52,6 @@ docker compose --profile mock up --build
 ## 문서
 
 - [코딩 규칙](documents/coding-rules.md): 패키지와 API, 응답 형식, mock, 엔티티와 테이블, DB, 테이블 쓰기 담당, 테스트, CI가 막는 것
+- [mock 서버](documents/mock.md): mock 프로필의 동작과 mock 컨트롤러 작성법
 - [브랜치·커밋·PR](documents/git-workflow.md): 이름 규칙, 머지, 승격, 핫픽스, 배포, 알림
 - [ADR](documents/adr/README.md): 트레이드오프가 있었던 결정
