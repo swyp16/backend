@@ -23,6 +23,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 쇼핑몰 이미지 서버(https, {@code *.pstatic.net}, {@code *.msscdn.net})에서만 받는다. 리다이렉트는 따라가지 않는다.
+ * 다운로드 전체(응답 헤더와 본문)에 마감 하나(기본 5초)를 건다.
  */
 @Component
 class ShopImageAdapter implements ShopImagePort {
@@ -33,7 +34,7 @@ class ShopImageAdapter implements ShopImagePort {
 
     private final HttpClient http;
     private final Predicate<URI> allowed;
-    private final Duration bodyTimeout;
+    private final Duration timeout;
 
     @Autowired
     ShopImageAdapter() {
@@ -44,10 +45,10 @@ class ShopImageAdapter implements ShopImagePort {
         this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build(), allowed, TIMEOUT);
     }
 
-    ShopImageAdapter(HttpClient http, Predicate<URI> allowed, Duration bodyTimeout) {
+    ShopImageAdapter(HttpClient http, Predicate<URI> allowed, Duration timeout) {
         this.http = http;
         this.allowed = allowed;
-        this.bodyTimeout = bodyTimeout;
+        this.timeout = timeout;
     }
 
     static boolean isShopImage(URI uri) {
@@ -59,6 +60,7 @@ class ShopImageAdapter implements ShopImagePort {
 
     @Override
     public Optional<ShopImage> download(String imageUrl, int maxBytes) {
+        long deadline = System.nanoTime() + timeout.toNanos();
         URI uri;
         try {
             uri = URI.create(imageUrl);
@@ -72,18 +74,19 @@ class ShopImageAdapter implements ShopImagePort {
                 return Optional.empty();
             }
             HttpResponse<InputStream> response = http.send(
-                    HttpRequest.newBuilder(uri).timeout(TIMEOUT).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
+                    HttpRequest.newBuilder(uri).timeout(timeout).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream body = response.body()) {
                 String type = response.headers().firstValue("Content-Type").orElse("");
                 if (response.statusCode() != 200 || !type.toLowerCase(Locale.ROOT).startsWith("image/")) {
                     log.warn("이미지를 받지 못했다 {} {}: {}", response.statusCode(), type, uri);
                     return Optional.empty();
                 }
-                // HttpRequest.timeout은 응답 헤더까지만 덮으므로 본문 읽기는 별도 스레드에서 마감을 건다.
+                // HttpRequest.timeout은 응답 헤더까지만 덮으므로 본문은 별도 스레드에서 읽고 마감까지 남은 시간만 기다린다.
+                // 남은 시간이 0 이하면 get은 기다리지 않는다. 아직 다 못 읽었으면 곧바로 TimeoutException이다.
                 FutureTask<byte[]> read = new FutureTask<>(() -> body.readNBytes(maxBytes + 1));
                 Thread.ofVirtual().name("shop-image-read").start(read);
                 try {
-                    return Optional.of(new ShopImage(type, read.get(bodyTimeout.toNanos(), TimeUnit.NANOSECONDS)));
+                    return Optional.of(new ShopImage(type, read.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS)));
                 } catch (TimeoutException e) {
                     read.cancel(true);
                     log.warn("이미지 본문을 제때 받지 못했다: {}", uri);

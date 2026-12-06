@@ -42,18 +42,8 @@ class ShopImageAdapterTest {
             e.sendResponseHeaders(302, -1);
             e.close();
         });
-        server.createContext("/stall.png", e -> {
-            e.getResponseHeaders().set("Content-Type", "image/png");
-            e.sendResponseHeaders(200, 1000);
-            e.getResponseBody().write(new byte[10]);
-            e.getResponseBody().flush();
-            try {
-                Thread.sleep(5000);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-            e.close();
-        });
+        server.createContext("/stall.png", e -> stall(e, 0));
+        server.createContext("/slow-stall.png", e -> stall(e, 400));
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
         adapter = new ShopImageAdapter(uri -> true);
@@ -82,6 +72,21 @@ class ShopImageAdapterTest {
         e.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
         if (bytes.length > 0) {
             e.getResponseBody().write(bytes);
+        }
+        e.close();
+    }
+
+    // 헤더를 headerDelayMillis 늦게 보내고, 본문은 10바이트만 보낸 뒤 멈춘다.
+    private void stall(HttpExchange e, long headerDelayMillis) throws IOException {
+        try {
+            Thread.sleep(headerDelayMillis);
+            e.getResponseHeaders().set("Content-Type", "image/png");
+            e.sendResponseHeaders(200, 1000);
+            e.getResponseBody().write(new byte[10]);
+            e.getResponseBody().flush();
+            Thread.sleep(5000);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
         }
         e.close();
     }
@@ -132,6 +137,21 @@ class ShopImageAdapterTest {
 
         assertThat(image).isEmpty();
         assertThat(elapsed).isLessThan(Duration.ofSeconds(2));
+    }
+
+    @Test
+    void 헤더가_늦고_본문이_멈춰도_다운로드_전체가_마감_하나_안에_빈_값이다() {
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+        ShopImageAdapter shortDeadline = new ShopImageAdapter(client, uri -> true, Duration.ofMillis(600));
+
+        long start = System.nanoTime();
+        Optional<ShopImage> image = shortDeadline.download(base() + "/slow-stall.png", 1024);
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - start);
+
+        // 본문에 마감을 새로 주면 헤더 400ms + 본문 600ms로 1초 가까이 걸린다.
+        assertThat(image).isEmpty();
+        assertThat(elapsed).isLessThan(Duration.ofMillis(800));
     }
 
     @ParameterizedTest
