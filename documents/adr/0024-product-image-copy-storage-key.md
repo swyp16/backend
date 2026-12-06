@@ -19,7 +19,7 @@
   - 쇼핑몰 이미지 서버(https, `*.pstatic.net`, `*.msscdn.net`). `product`의 `ShopImageAdapter`가 지킨다
   - 리다이렉트 없음
   - jpeg·png·webp·gif(선언한 형식과 파일 시그니처, 끝 표식 같은 최소 구조가 맞아야 한다), 1바이트~5MB. `image`의 도메인 모델(`ImageFile`)이 지킨다
-- `product`, `image`도 0025의 헥사고날 구조를 따른다. 0025가 `member`·`auth`로 정한 적용 범위를 이 두 도메인으로 넓힌다. `product`는 `image`를 `application.port.in`으로만 부른다.
+- `product`, `image`도 0025의 헥사고날 구조를 따른다. 0025가 `member`·`auth`로 정한 적용 범위를 이 두 도메인으로 넓힌다. `product`는 `image`를 `application.port.inbound`로만 부른다.
 - 조회 결과 형식은 0005를 따른다. 항상 200이고 `result`는 `FOUND` 또는 `MANUAL`이다. 매장 이름은 상품 조회 서비스가 준다. 네이버는 매장 이름이고 무신사는 `무신사`다.
 
 ## 검토한 대안
