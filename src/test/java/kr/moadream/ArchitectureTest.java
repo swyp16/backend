@@ -172,20 +172,20 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule 들어오는_adapter는_나가는_adapter에_의존하지_않는다 = noClasses()
-            .that().resideInAPackage("kr.moadream.*.adapter.in..")
-            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter.out..")
+            .that().resideInAPackage("kr.moadream.*.adapter.inbound..")
+            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter.outbound..")
             .because("adapter 사이는 application 을 거친다")
             .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule 나가는_adapter는_들어오는_adapter에_의존하지_않는다 = noClasses()
-            .that().resideInAPackage("kr.moadream.*.adapter.out..")
-            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter.in..")
+            .that().resideInAPackage("kr.moadream.*.adapter.outbound..")
+            .should().dependOnClassesThat().resideInAPackage("kr.moadream.*.adapter.inbound..")
             .because("adapter 사이는 application 을 거친다")
             .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule 다른_도메인은_port_in으로만_부른다 = classes()
+    static final ArchRule 다른_도메인은_port_inbound로만_부른다 = classes()
             .that().resideInAPackage("kr.moadream..")
             .should(callOtherDomainsOnlyThroughInPorts())
             .allowEmptyShould(true);
@@ -195,9 +195,9 @@ class ArchitectureTest {
         assertThat(classes.contain(MoadreamApplication.class)).isTrue();
     }
 
-    /** 헥사고날 구조인 다른 도메인의 클래스는 application.port.in 에 있는 것만 쓴다. */
+    /** 헥사고날 구조인 다른 도메인의 클래스는 application.port.inbound 에 있는 것만 쓴다. */
     private static ArchCondition<JavaClass> callOtherDomainsOnlyThroughInPorts() {
-        return new ArchCondition<>("다른 도메인은 application.port.in 으로만 부른다") {
+        return new ArchCondition<>("다른 도메인은 application.port.inbound 으로만 부른다") {
             @Override
             public void check(JavaClass origin, ConditionEvents events) {
                 String from = domainOf(origin.getPackageName());
@@ -205,7 +205,7 @@ class ArchitectureTest {
                     String target = dependency.getTargetClass().getPackageName();
                     String to = domainOf(target);
                     boolean hexagonal = target.matches("kr\\.moadream\\.[^.]+\\.(domain|application|adapter)(\\..+)?");
-                    String inPort = "kr.moadream." + to + ".application.port.in";
+                    String inPort = "kr.moadream." + to + ".application.port.inbound";
                     if (to != null && !to.equals(from) && hexagonal
                             && !(target.equals(inPort) || target.startsWith(inPort + "."))) {
                         events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
