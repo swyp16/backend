@@ -1,8 +1,8 @@
 package kr.moadream.image.application.service;
 
-import kr.moadream.image.application.port.in.GetImageUrlQuery;
-import kr.moadream.image.application.port.in.StoreImageUseCase;
-import kr.moadream.image.application.port.out.ImageStoragePort;
+import kr.moadream.image.application.port.inbound.GetImageUrlQuery;
+import kr.moadream.image.application.port.inbound.StoreImageUseCase;
+import kr.moadream.image.application.port.outbound.ImageStoragePort;
 import kr.moadream.image.domain.ImageFile;
 import kr.moadream.image.domain.ImageKey;
 import org.springframework.stereotype.Service;
