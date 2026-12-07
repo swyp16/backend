@@ -70,6 +70,11 @@ server:
 app:
   auth:
     cookie-secure: true
+  account-holder:
+    # 예금주 조회. fake 는 실제로 조회하지 않고, apick 은 에이픽을 부른다(develop, production).
+    provider: fake
+  apick:
+    api-key: ${APICK_API_KEY:}
 
 management:
   endpoints:

@@ -157,6 +157,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. API 전체를 아직 �
 | `terms` | `terms` | 14-43 |
 | `member_terms_agreements` | `terms` | 14-43 |
 | wish_items | wish | 강민철 |
+| account_holder_lookups | funding | 이유훈 |
 
 백오피스는 테이블에 쓰지 않는다. FAQ, 약관, 회원은 관리자 API([FAQ](faq-admin-api.md), [약관](terms-admin-api.md), [회원](member-admin-api.md))를 부른다.
 

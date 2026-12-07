@@ -53,6 +53,8 @@ docker compose --profile mock up --build
 
 이미지는 `APP_IMAGE_LOCAL_DIR`(기본은 임시 폴더) 아래에 저장하고 `/images/**`로 내려준다. 응답의 이미지 주소는 `app.image.base-url` 뒤에 key를 붙인 것이다. 남은 공간이 `app.image.min-free-bytes`(기본 1GB)보다 적으면 저장하지 않는다.
 
+`develop`, `production`은 예금주 조회에 에이픽(apick)을 부른다. 확인된 조회마다 포인트가 든다. 인증키를 `APICK_API_KEY`로 넣어야 앱이 뜬다. 그 밖의 프로필은 실제로 조회하지 않는다([ADR 0037](documents/adr/0037-account-holder-lookup.md)).
+
 프론트처럼 다른 Origin에서 부르려면 그 Origin을 `APP_CORS_ALLOWED_ORIGINS`에 쉼표로 넣는다. `*` 패턴을 쓸 수 있고, 비우면 허용하지 않는다. mock 서버는 `http://localhost:5173`(Vite 기본 포트)을 허용한다.
 
 ## 문서
