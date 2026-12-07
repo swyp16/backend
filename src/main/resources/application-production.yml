@@ -13,3 +13,5 @@ springdoc:
 app:
   image:
     base-url: https://api.moadream.kr/images
+  account-holder:
+    provider: apick

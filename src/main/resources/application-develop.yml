@@ -8,3 +8,5 @@ spring:
 app:
   image:
     base-url: https://dev-api.moadream.kr/images
+  account-holder:
+    provider: apick
