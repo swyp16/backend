@@ -2,6 +2,7 @@
 -- code 와 apick_name 은 에이픽 은행코드 조회(/rest/bank_code) 문서의 목록과 표기 그대로다. 예금주 조회(14-57)는 code 를 에이픽에 그대로 보낸다.
 -- display_name 은 화면에 보여 주는 이름이다. sort_order 는 에이픽 목록 순서다.
 -- 저축은행은 기관과 관계없이 050 하나다.
+-- 에이픽 목록 중 외국계 은행 8곳(도이치, 중국, 중국건설, 중국공상, BNP파리바, BOA, HSBC, JP모간)은 개인이 받을 계좌로 쓰지 않아 넣지 않았다. 그래서 sort_order 에 빈 번호가 있다.
 CREATE TABLE banks (
     id           VARCHAR(12) PRIMARY KEY,
     code         VARCHAR(3)  NOT NULL,
@@ -38,14 +39,6 @@ INSERT INTO banks (id, code, apick_name, display_name, sort_order, created_at, u
     ('PWn6HFSC3Xzs', '071', '우체국', '우체국', 22, now(), now()),
     ('PpeeywgScFQA', '050', '저축은행', '저축은행', 23, now(), now()),
     ('RozYn0D6g97A', '012', '지역농.축협', '지역농축협', 24, now(), now()),
-    ('SBOAQuuETOy2', '055', '도이치', '도이치은행', 25, now(), now()),
-    ('T6teRqQxrUwW', '063', '중국', '중국은행', 26, now(), now()),
-    ('TIFEIXsTubsY', '067', '중국건설', '중국건설은행', 27, now(), now()),
-    ('ThSBVjrozLIK', '062', '중국공상', '중국공상은행', 28, now(), now()),
-    ('UbgBctHRwbhk', '061', 'BNP파리바', 'BNP파리바은행', 29, now(), now()),
-    ('WDKhMXuAAfA3', '060', 'BOA', '뱅크오브아메리카', 30, now(), now()),
-    ('WRDRb6FozYrP', '054', 'HSBC', 'HSBC은행', 31, now(), now()),
-    ('WafbXSyDCnl2', '057', 'JP모간', 'JP모간체이스은행', 32, now(), now()),
     ('WgqUckGUlow7', '023', 'SC', 'SC제일은행', 33, now(), now()),
     ('XgipY6cqyShX', '064', '산림조합', '산림조합', 34, now(), now()),
     ('YPrJZbxbuv7p', '278', '신한투자증권', '신한투자증권', 35, now(), now()),

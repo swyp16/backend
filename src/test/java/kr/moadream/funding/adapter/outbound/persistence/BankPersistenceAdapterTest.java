@@ -29,7 +29,7 @@ class BankPersistenceAdapterTest {
     void 금융기관을_정한_순서로_읽는다() {
         List<Bank> all = banks.loadAll();
 
-        assertThat(all).hasSize(63);
+        assertThat(all).hasSize(55);
         assertThat(all.subList(0, 3)).containsExactly(
                 new Bank("088", "신한은행"), new Bank("035", "제주은행"), new Bank("004", "KB국민은행"));
         assertThat(all).contains(new Bank("090", "카카오뱅크"), new Bank("050", "저축은행"), new Bank("264", "키움증권"));
@@ -47,6 +47,6 @@ class BankPersistenceAdapterTest {
         Long orders = jdbc.sql("SELECT count(DISTINCT sort_order) FROM banks").query(Long.class).single();
 
         assertThat(badCodes).isZero();
-        assertThat(orders).isEqualTo(63L);
+        assertThat(orders).isEqualTo(55L);
     }
 }
