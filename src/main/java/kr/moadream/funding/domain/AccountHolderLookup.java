@@ -31,9 +31,15 @@ public record AccountHolderLookup(String memberId, String bankCode, String accou
     /**
      * 조회된 예금주 이름을 저장할 수 있는 길이로 맞춘다. 긴 이름은 앞 50자만 남긴다.
      * 은행도 긴 이름을 잘라서 주므로 예금주는 앞부분이 맞는지로 확인한다.
+     * 두 칸을 쓰는 글자(서로게이트 쌍)가 경계에 걸리면 그 글자는 통째로 뺀다. 반쪽만 남으면 저장할 때 글자가 깨진다.
      */
     public static String fitHolderName(String holderName) {
-        return holderName.length() <= MAX_HOLDER_NAME ? holderName : holderName.substring(0, MAX_HOLDER_NAME);
+        if (holderName.length() <= MAX_HOLDER_NAME) {
+            return holderName;
+        }
+        int end = Character.isHighSurrogate(holderName.charAt(MAX_HOLDER_NAME - 1))
+                ? MAX_HOLDER_NAME - 1 : MAX_HOLDER_NAME;
+        return holderName.substring(0, end);
     }
 
     /** 계좌번호와 예금주 이름은 로그에 남기지 않는다. */
