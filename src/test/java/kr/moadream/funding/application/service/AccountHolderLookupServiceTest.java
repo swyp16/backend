@@ -99,6 +99,16 @@ class AccountHolderLookupServiceTest {
     }
 
     @Test
+    void 긴_이름을_자를_때_두_칸짜리_글자를_반으로_나누지_않는다() {
+        String pair = "\uD840\uDC00";
+
+        assertThat(AccountHolderLookup.fitHolderName("가".repeat(49) + pair + "나")).isEqualTo("가".repeat(49));
+        assertThat(AccountHolderLookup.fitHolderName("가".repeat(48) + pair + "나"))
+                .isEqualTo("가".repeat(48) + pair);
+        assertThat(AccountHolderLookup.fitHolderName("가".repeat(48) + pair)).isEqualTo("가".repeat(48) + pair);
+    }
+
+    @Test
     void 계좌_없음은_횟수만_남기고_조회_불가는_남기지_않는다() {
         assertThat(service((bank, account) -> Outcome.notFound()).lookup(MEMBER, "004", ACCOUNT))
                 .isEqualTo(new AccountHolderLookupView(AccountHolderResult.NOT_FOUND, null, null));
