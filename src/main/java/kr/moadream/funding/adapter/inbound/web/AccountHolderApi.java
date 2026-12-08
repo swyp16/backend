@@ -14,6 +14,7 @@ public interface AccountHolderApi {
 
     @Operation(summary = "받을 계좌 예금주 조회",
             description = "은행과 계좌번호로 예금주를 조회한다(C03). 항상 200이고 result 로 나눈다. "
+                    + "bankCode 는 은행 목록(GET /v1/fundings/banks)의 code 다. 목록에 없으면 400 BANK_NOT_SUPPORTED 다. "
                     + "VERIFIED 면 예금주 이름과 lookupId 를 준다(C03-V). 펀딩을 열 때 lookupId 를 보내고, 예금주는 고칠 수 없다. "
                     + "NOT_FOUND 는 계좌가 없거나 입금을 받을 수 없는 계좌다(C03-E). "
                     + "UNAVAILABLE 은 은행 점검이나 연결 오류다(C03-V2). 잠시 후 다시 조회한다. "

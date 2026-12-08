@@ -9,9 +9,11 @@ import kr.moadream.common.CommonConfig;
 import kr.moadream.funding.application.port.inbound.AccountHolderLookupView;
 import kr.moadream.funding.application.port.inbound.AccountLookupInProgressException;
 import kr.moadream.funding.application.port.inbound.AccountLookupLimitExceededException;
+import kr.moadream.funding.application.port.inbound.BankNotSupportedException;
 import kr.moadream.funding.application.port.inbound.LookupAccountHolderUseCase;
 import kr.moadream.funding.application.port.outbound.AccountHolderLookupRecordPort;
 import kr.moadream.funding.application.port.outbound.AccountHolderPort;
+import kr.moadream.funding.application.port.outbound.LoadBanksPort;
 import kr.moadream.funding.domain.AccountHolderLookup;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +29,7 @@ class AccountHolderLookupService implements LookupAccountHolderUseCase {
 
     private final AccountHolderPort accountHolder;
     private final AccountHolderLookupRecordPort records;
+    private final LoadBanksPort banks;
     private final Clock clock;
 
     /**
@@ -35,14 +38,20 @@ class AccountHolderLookupService implements LookupAccountHolderUseCase {
      */
     private final Set<String> inProgress = ConcurrentHashMap.newKeySet();
 
-    AccountHolderLookupService(AccountHolderPort accountHolder, AccountHolderLookupRecordPort records, Clock clock) {
+    AccountHolderLookupService(AccountHolderPort accountHolder, AccountHolderLookupRecordPort records,
+            LoadBanksPort banks, Clock clock) {
         this.accountHolder = accountHolder;
         this.records = records;
+        this.banks = banks;
         this.clock = clock;
     }
 
     @Override
     public AccountHolderLookupView lookup(String memberId, String bankCode, String accountNumber) {
+        // 목록에 없는 코드는 조회하지 않는다. 횟수에도 넣지 않는다.
+        if (!banks.exists(bankCode)) {
+            throw new BankNotSupportedException();
+        }
         if (!inProgress.add(memberId)) {
             throw new AccountLookupInProgressException();
         }
@@ -53,9 +62,10 @@ class AccountHolderLookupService implements LookupAccountHolderUseCase {
             AccountHolderPort.Outcome outcome = accountHolder.lookup(bankCode, accountNumber);
             return switch (outcome.result()) {
                 case VERIFIED -> {
-                    String lookupId = records.saveVerified(
-                            new AccountHolderLookup(memberId, bankCode, accountNumber, outcome.holderName()));
-                    yield new AccountHolderLookupView(outcome.result(), outcome.holderName(), lookupId);
+                    AccountHolderLookup lookup = new AccountHolderLookup(memberId, bankCode, accountNumber,
+                            AccountHolderLookup.fitHolderName(outcome.holderName()));
+                    String lookupId = records.saveVerified(lookup);
+                    yield new AccountHolderLookupView(outcome.result(), lookup.holderName(), lookupId);
                 }
                 case NOT_FOUND -> {
                     records.saveNotFound(memberId, bankCode);

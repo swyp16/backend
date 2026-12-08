@@ -16,11 +16,14 @@ import java.util.concurrent.TimeUnit;
 import kr.moadream.funding.application.port.inbound.AccountHolderLookupView;
 import kr.moadream.funding.application.port.inbound.AccountLookupInProgressException;
 import kr.moadream.funding.application.port.inbound.AccountLookupLimitExceededException;
+import kr.moadream.funding.application.port.inbound.BankNotSupportedException;
 import kr.moadream.funding.application.port.outbound.AccountHolderLookupRecordPort;
 import kr.moadream.funding.application.port.outbound.AccountHolderPort;
 import kr.moadream.funding.application.port.outbound.AccountHolderPort.Outcome;
+import kr.moadream.funding.application.port.outbound.LoadBanksPort;
 import kr.moadream.funding.domain.AccountHolderLookup;
 import kr.moadream.funding.domain.AccountHolderResult;
+import kr.moadream.funding.domain.Bank;
 import org.junit.jupiter.api.Test;
 
 class AccountHolderLookupServiceTest {
@@ -47,6 +50,17 @@ class AccountHolderLookupServiceTest {
         }
     };
     private final Records records = new Records();
+    private final LoadBanksPort banks = new LoadBanksPort() {
+        @Override
+        public List<Bank> loadAll() {
+            return List.of(new Bank("004", "국민"));
+        }
+
+        @Override
+        public boolean exists(String code) {
+            return "004".equals(code);
+        }
+    };
     private int calls;
 
     @Test
@@ -57,6 +71,31 @@ class AccountHolderLookupServiceTest {
         assertThat(view).isEqualTo(
                 new AccountHolderLookupView(AccountHolderResult.VERIFIED, "홍길동", "lookup000001"));
         assertThat(records.verified).containsExactly(new AccountHolderLookup(MEMBER, "004", ACCOUNT, "홍길동"));
+    }
+
+    @Test
+    void 목록에_없는_은행은_조회하지_않고_거절한다() {
+        AccountHolderLookupService service = service((bank, account) -> {
+            calls++;
+            return Outcome.verified("홍길동");
+        });
+
+        assertThatThrownBy(() -> service.lookup(MEMBER, "999", ACCOUNT))
+                .isInstanceOf(BankNotSupportedException.class);
+        assertThat(calls).isZero();
+        assertThat(records.rows).isEmpty();
+    }
+
+    @Test
+    void 긴_예금주_이름은_앞_50자만_저장하고_응답한다() {
+        String longName = "가".repeat(60);
+
+        AccountHolderLookupView view = service((bank, account) -> Outcome.verified(longName))
+                .lookup(MEMBER, "004", ACCOUNT);
+
+        assertThat(view.result()).isEqualTo(AccountHolderResult.VERIFIED);
+        assertThat(view.holderName()).isEqualTo("가".repeat(50));
+        assertThat(records.verified.getFirst().holderName()).isEqualTo("가".repeat(50));
     }
 
     @Test
@@ -179,7 +218,7 @@ class AccountHolderLookupServiceTest {
     }
 
     private AccountHolderLookupService service(AccountHolderPort port) {
-        return new AccountHolderLookupService(port, records, clock);
+        return new AccountHolderLookupService(port, records, banks, clock);
     }
 
     private static void await(CountDownLatch latch) {
