@@ -2,6 +2,7 @@ package kr.moadream.funding.adapter.outbound.apick;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.regex.Matcher;
@@ -46,6 +47,9 @@ class ApickAccountHolderAdapter implements AccountHolderPort {
         if (apiKey.isBlank()) {
             throw new IllegalStateException("에이픽 인증키(APICK_API_KEY)가 없습니다.");
         }
+        if (!isHttpsOrLoopback(baseUrl)) {
+            throw new IllegalStateException("에이픽 주소(app.apick.base-url)는 https 여야 합니다.");
+        }
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(2))
@@ -72,8 +76,23 @@ class ApickAccountHolderAdapter implements AccountHolderPort {
                             toOutcome(response.getStatusCode().value(), response.bodyTo(ApickResponse.class)));
         } catch (RestClientException e) {
             // 시간 초과, 연결 오류, JSON 이 아닌 응답. 메시지에 주소가 들어갈 수 있어 예외 종류만 남긴다.
+            // JSON 이 아니면 상태가 400 이어도 에이픽의 답이 아니므로(중간 장비 등) 계좌 없음으로 보지 않는다.
             log.warn("에이픽 예금주 조회를 부르지 못했다: {}", e.getClass().getSimpleName());
             return Outcome.unavailable();
+        }
+    }
+
+    /** 인증키와 계좌번호가 평문으로 나가지 않게 한다. 테스트용 로컬 주소만 http 를 받는다. */
+    private static boolean isHttpsOrLoopback(String baseUrl) {
+        try {
+            URI uri = URI.create(baseUrl.strip());
+            if ("https".equalsIgnoreCase(uri.getScheme())) {
+                return true;
+            }
+            return "http".equalsIgnoreCase(uri.getScheme())
+                    && ("127.0.0.1".equals(uri.getHost()) || "localhost".equals(uri.getHost()));
+        } catch (IllegalArgumentException e) {
+            return false;
         }
     }
 

@@ -135,6 +135,23 @@ class ApickAccountHolderAdapterTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
+    @Test
+    void 주소가_https가_아니면_만들지_못한다() {
+        assertThatThrownBy(() -> new ApickAccountHolderAdapter("http://apick.app", "test-key"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new ApickAccountHolderAdapter("apick.app", "test-key"))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(new ApickAccountHolderAdapter("https://apick.app", "test-key")).isNotNull();
+    }
+
+    @Test
+    void JSON이_아닌_400은_에이픽의_답이_아니므로_조회_불가다() {
+        respond(400, "<html><body>Bad Request</body></html>");
+
+        assertThat(adapter.lookup("004", ACCOUNT)).isEqualTo(Outcome.unavailable());
+    }
+
     private void respond(int status, String body) {
         this.status = status;
         this.body = body;
