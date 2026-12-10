@@ -21,7 +21,7 @@ docker compose --profile mock up --build                    # mock 서버
 - [mock 서버](documents/mock.md): mock 프로필의 동작과 mock 컨트롤러 작성법
 - [오류 code 목록](documents/error-codes.md): 프론트가 화면 분기에 쓰는 오류 `code`
 - [브랜치·커밋·PR](documents/git-workflow.md): 이름 규칙, 머지, 승격, 핫픽스
-- 관리자 API: [FAQ](documents/faq-admin-api.md), [회원](documents/member-admin-api.md). 백오피스가 부른다
+- 관리자 API: [FAQ](documents/faq-admin-api.md), [약관](documents/terms-admin-api.md), [회원](documents/member-admin-api.md). 백오피스가 부른다
 - [ADR](documents/adr/README.md): 결정과 이유. 새 결정은 [TEMPLATE](documents/adr/TEMPLATE.md)으로 쓴다
 
 ## 자주 빠뜨리는 것

@@ -154,7 +154,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 | refresh_tokens | auth | 강민철 |
 | `faqs` | `faq` | 14-105 |
 
-백오피스는 테이블에 쓰지 않는다. FAQ와 회원은 관리자 API([FAQ](faq-admin-api.md), [회원](member-admin-api.md))를 부른다.
+백오피스는 테이블에 쓰지 않는다. FAQ, 약관, 회원은 관리자 API([FAQ](faq-admin-api.md), [약관](terms-admin-api.md), [회원](member-admin-api.md))를 부른다.
 
 ## 정기 작업
 
