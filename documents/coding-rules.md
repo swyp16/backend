@@ -28,7 +28,7 @@ public class FundingClosedException extends ErrorResponseException {
 {"status": 409, "title": "Conflict", "detail": "이미 종료된 펀딩입니다.", "code": "FUNDING_CLOSED"}
 ```
 
-검증 실패, 없는 경로, 처리하지 못한 예외 같은 그 밖의 오류도 같은 형식이다. 이때 `code`는 HTTP 상태 이름(`BAD_REQUEST`, `NOT_FOUND`, `INTERNAL_SERVER_ERROR` 등)이다.
+검증 실패, 없는 경로, 처리하지 못한 예외 같은 그 밖의 오류도 같은 형식이다. 이때 `code`는 HTTP 상태 이름(`BAD_REQUEST`, `NOT_FOUND`, `INTERNAL_SERVER_ERROR` 등)이다. Spring이 만든 400(본문을 읽지 못함, 형식·검증 실패, 필수 파라미터 없음)의 `detail`은 항상 `"요청 값이 올바르지 않습니다."`이고 입력값을 담지 않는다. 비즈니스 오류는 직접 넣은 `detail`을 그대로 내린다. 화면은 `detail`이 아니라 `code`로 분기한다.
 
 ### JSON 규약
 
@@ -38,13 +38,13 @@ public class FundingClosedException extends ErrorResponseException {
 |---|---|---|
 | 필드 이름 | camelCase. record 컴포넌트 이름이 그대로 JSON 이름이 된다. `@JsonProperty`, `@JsonNaming`으로 바꾸지 않는다. | `"fundingId"` |
 | null | 응답 필드는 값이 없어도 빼지 않고 `null`로 내린다. `@JsonInclude`를 붙이지 않는다. | `"memo": null` |
-| 시각 | `Instant`만 쓴다. 응답은 UTC, 소수점 아래 6자리 고정 문자열이다. 요청 본문과 쿼리·경로 파라미터는 오프셋(`Z` 또는 `+09:00`)이 있는 ISO-8601 문자열만 받는다. 숫자 타임스탬프와 빈 문자열은 400이다. `Instant`를 `Map` 키로 쓰지 않는다. | `"2026-12-20T03:00:00.000000Z"` |
+| 시각 | `Instant`만 쓴다. 응답은 UTC, 소수점 아래 6자리 고정 문자열이다. 요청 본문과 쿼리·경로 파라미터는 오프셋(`Z` 또는 `+09:00`)이 있는 ISO-8601 문자열만 받는다. 숫자 타임스탬프와 빈 문자열은 400이다. 쿼리·경로 값은 `Z`로 보낸다(`+09:00`의 `+`는 URL 인코딩하지 않으면 공백이 된다). `Instant`를 `Map` 키로 쓰지 않는다. | `"2026-12-20T03:00:00.000000Z"` |
 | 날짜 | 날짜만 필요하면 `LocalDate`, `yyyy-MM-dd` 문자열이다. KST 기준 날짜다. | `"2026-12-20"` |
 | enum | 상수 이름(`name()`) 문자열이다. 요청도 이름만 받고, 순서값(숫자)은 400이다. 화면 문구는 프론트가 이름에 맞춰 붙인다. | `"WAITING"` |
 | 금액 | 원 단위 정수, JSON 숫자다(`long`). 문자열이나 소수로 내리지 않는다. | `"targetAmount": 300000` |
 | 모르는 요청 필드 | 무시한다. 거부해야 하는 API만 따로 설정한다. | |
 
-- 전역 Jackson 설정을 바꾸거나 DTO·enum에서 위 규칙을 덮어쓰는 애노테이션을 쓰려면 ADR을 먼저 쓴다. 대상: `@JsonFormat`, `@JsonInclude`, `@JsonNaming`, 필드의 `@JsonProperty`, enum 상수의 `@JsonProperty`, enum의 `@JsonValue`·`@JsonCreator`, 직접 만든 `ValueSerializer`·`ValueDeserializer`.
+- 전역 Jackson 설정을 바꾸거나 DTO·enum에서 위 규칙을 덮어쓰는 애노테이션을 쓰려면 ADR을 먼저 쓴다. 대상: `@JsonFormat`, `@DateTimeFormat`, `@JsonInclude`, `@JsonNaming`, 필드의 `@JsonProperty`, enum 상수의 `@JsonProperty`, enum의 `@JsonValue`·`@JsonCreator`, 직접 만든 `ValueSerializer`·`ValueDeserializer`.
 - ProblemDetail 오류 응답은 이 규칙의 null 항목에서 예외다. 값이 없는 표준 필드(`type`, `instance` 등)는 빠진다.
 - **`code` 목록 공유:** 프론트가 분기에 쓰는 `code`는 `documents/error-codes.md` 한 문서에 모은다. 새 `code`를 만드는 PR에서 그 문서와 해당 API의 Swagger 오류 응답 설명을 함께 고친다. HTTP 상태 이름으로 채워지는 `code`는 적지 않는다.
 

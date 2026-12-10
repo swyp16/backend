@@ -49,7 +49,7 @@ class InstantParamTest {
 
     private static void assertFixedBadRequest(MvcTestResult result, String input) {
         assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("BAD_REQUEST");
-        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo("요청 값의 형식이 올바르지 않습니다.");
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo(ApiExceptionHandler.BAD_REQUEST_DETAIL);
         assertThat(result).bodyText().doesNotContain(input);
     }
 
