@@ -104,6 +104,9 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 |---|---|---|
 | members | member, backoffice(탈퇴 처리) | 강민철 |
 | refresh_tokens | auth, backoffice(탈퇴 처리) | 강민철 |
+| `faqs` | `faq` | 14-105 |
+
+백오피스 FAQ 관리(14-107)는 백엔드 FAQ 관리자 API를 호출한다.
 
 ## 테스트
 
