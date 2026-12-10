@@ -58,6 +58,7 @@ docker compose --profile mock up --build
 ## 문서
 
 - [코딩 규칙](documents/coding-rules.md): 패키지와 API, 응답 형식, 목록과 페이지네이션, mock, 엔티티와 테이블, DB, 테이블 쓰기 담당, 테스트, CI가 막는 것
+- [오류 code 목록](documents/error-codes.md): 프론트가 화면 분기에 쓰는 오류 `code`
 - [mock 서버](documents/mock.md): mock 프로필의 동작과 mock 컨트롤러 작성법
 - [브랜치·커밋·PR](documents/git-workflow.md): 이름 규칙, 머지, 승격, 핫픽스, 배포, 알림
 - [ADR](documents/adr/README.md): 트레이드오프가 있었던 결정
