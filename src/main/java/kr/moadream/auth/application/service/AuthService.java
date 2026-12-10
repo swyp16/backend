@@ -21,6 +21,7 @@ import kr.moadream.auth.domain.RefreshToken;
 import kr.moadream.common.persistence.NanoId;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
+import kr.moadream.terms.application.port.inbound.AgreeTermsUseCase;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,14 +33,16 @@ class AuthService implements SocialLoginUseCase, SignupUseCase, SessionUseCase {
 
     private final JoinMemberUseCase joinMember;
     private final LockMemberUseCase lockMember;
+    private final AgreeTermsUseCase agreeTerms;
     private final RefreshTokenPort refreshTokens;
     private final AccessTokenPort accessTokens;
     private final Clock clock;
 
-    AuthService(JoinMemberUseCase joinMember, LockMemberUseCase lockMember, RefreshTokenPort refreshTokens,
-            AccessTokenPort accessTokens, Clock clock) {
+    AuthService(JoinMemberUseCase joinMember, LockMemberUseCase lockMember, AgreeTermsUseCase agreeTerms,
+            RefreshTokenPort refreshTokens, AccessTokenPort accessTokens, Clock clock) {
         this.joinMember = joinMember;
         this.lockMember = lockMember;
+        this.agreeTerms = agreeTerms;
         this.refreshTokens = refreshTokens;
         this.accessTokens = accessTokens;
         this.clock = clock;
@@ -52,7 +55,11 @@ class AuthService implements SocialLoginUseCase, SignupUseCase, SessionUseCase {
 
     @Override
     public TokenPair signup(SocialProfile profile, String name) {
-        return startSession(joinMember.join(profile.provider(), profile.providerUserId(), profile.email(), name));
+        Instant agreedAt = Instant.now(clock);
+        String memberId = joinMember.join(profile.provider(), profile.providerUserId(), profile.email(), name,
+                agreedAt);
+        agreeTerms.agreeRequired(memberId, agreedAt);
+        return startSession(memberId);
     }
 
     @Override

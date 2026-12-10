@@ -85,6 +85,9 @@ class MemberWithdrawalTest {
     void setUp() {
         CLOCK.now = Instant.parse("2026-12-10T00:00:00Z");
         jdbc.update("TRUNCATE TABLE members CASCADE");
+        jdbc.update("TRUNCATE TABLE terms CASCADE");
+        jdbc.update("INSERT INTO terms VALUES ('TermsOfServ1', 'TERMS_OF_SERVICE', 1, '이용약관', '2026-12-20', true, now(), now()),"
+                + " ('PrivacyCons1', 'PRIVACY_CONSENT', 1, '수집 동의', '2026-12-20', true, now(), now())");
     }
 
     @Test
@@ -126,6 +129,8 @@ class MemberWithdrawalTest {
         assertThat(socialLogin.login(YUNA)).isEmpty();
         signup.signup(YUNA, "유나");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM member_terms_agreements a JOIN members m ON m.id = a.member_id "
+                + "WHERE m.withdrawn_at IS NULL", Long.class)).isEqualTo(2);
     }
 
     @Test
@@ -184,7 +189,7 @@ class MemberWithdrawalTest {
 
     @Test
     void 탈퇴가_끝나기_전에_로그인하면_탈퇴를_기다렸다가_가입으로_보낸다() throws Exception {
-        String memberId = joinMember.join("KAKAO", "7", "yuna@kakao.com", "유나");
+        String memberId = joinMember.join("KAKAO", "7", "yuna@kakao.com", "유나", CLOCK.now);
         CountDownLatch withdrawn = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
 
@@ -219,7 +224,7 @@ class MemberWithdrawalTest {
 
     /** 가입 흐름(약관) 없이 회원을 만들고 로그인시킨다. */
     private TokenPair joinAndLogin(SocialProfile profile) {
-        joinMember.join(profile.provider(), profile.providerUserId(), profile.email(), profile.name());
+        joinMember.join(profile.provider(), profile.providerUserId(), profile.email(), profile.name(), CLOCK.now);
         return socialLogin.login(profile).orElseThrow();
     }
 

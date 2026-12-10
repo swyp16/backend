@@ -23,7 +23,8 @@ public interface AuthApi {
     SignupResponse getSignup(HttpServletRequest request);
 
     @Operation(summary = "가입", description = "약관 동의(02-A)와 이름(02-S)을 받아 회원을 만든다. returnTo 는 가입 뒤 보낼 화면 경로다."
-            + " 이름에 제어문자·줄 구분 문자·짝 없는 서로게이트·글자 방향 제어문자가 있거나 보이는 글자가 없으면 400이다.")
+            + " 이름에 제어문자·줄 구분 문자·짝 없는 서로게이트·글자 방향 제어문자가 있거나 보이는 글자가 없으면 400이다."
+            + " 동의받을 약관이 등록되지 않았으면 503 TERMS_NOT_READY이고 회원을 만들지 않는다.")
     @PostMapping("/signup")
     SignupCompleteResponse signup(@Valid @RequestBody SignupRequest body, HttpServletRequest request,
             HttpServletResponse response);
