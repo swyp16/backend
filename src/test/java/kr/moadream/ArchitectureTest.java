@@ -10,6 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMembers;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.Dependency;
@@ -20,6 +21,7 @@ import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.domain.properties.HasAnnotations;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -37,20 +39,34 @@ import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Transient;
 import jakarta.validation.Valid;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
+import java.util.Timer;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
 import kr.moadream.common.persistence.BaseEntity;
 import org.jooq.PlainSQL;
+import org.junit.jupiter.api.Test;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.annotation.Schedules;
+import org.springframework.scheduling.annotation.SchedulingConfigurer;
+import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -192,6 +208,27 @@ class ArchitectureTest {
             .should(notUseForbidden())
             .because("다른 회원의 리소스는 kr.moadream.common.NotFoundException(404)으로 응답한다");
 
+    /** ShedLock 은 아직 의존성에 없어서 애너테이션을 이름으로 찾는다. 메타 애너테이션도 본다(ADR 0030). */
+    @ArchTest
+    static final ArchRule 정기_작업은_ShedLock으로_한_인스턴스에서만_돈다 = methods()
+            .that().areMetaAnnotatedWith(Scheduled.class)
+            .or().areMetaAnnotatedWith(Schedules.class)
+            .should().beMetaAnnotatedWith("net.javacrumbs.shedlock.spring.annotation.SchedulerLock")
+            .because("배포 중 두 인스턴스가 함께 뜨면 @Scheduled 작업이 두 번 돈다")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 정기_작업은_Scheduled로만_등록한다 = noClasses()
+            .should().dependOnClassesThat().areAssignableTo(TaskScheduler.class)
+            .orShould().dependOnClassesThat().areAssignableTo(SchedulingConfigurer.class)
+            .orShould().dependOnClassesThat().areAssignableTo(ScheduledTaskRegistrar.class)
+            .orShould().dependOnClassesThat().areAssignableTo(ScheduledExecutorService.class)
+            .orShould().dependOnClassesThat().areAssignableTo(Timer.class)
+            .orShould().callMethodWhere(DescribedPredicate.describe("Executors.new*Scheduled*()",
+                    call -> call.getTargetOwner().isEquivalentTo(Executors.class)
+                            && call.getName().contains("Scheduled")))
+            .because("@Scheduled 밖에서 등록한 작업은 @SchedulerLock 검사를 피한다");
+
     // 헥사고날 구조(ADR 0025): domain, application, adapter 하위 패키지가 있는 도메인에 적용된다.
 
     @ArchTest
@@ -231,6 +268,82 @@ class ArchitectureTest {
     @ArchTest
     static void 분석_대상이_비어_있지_않다(JavaClasses classes) {
         assertThat(classes.contain(MoadreamApplication.class)).isTrue();
+    }
+
+    @Test
+    void 락_없는_정기_작업을_잡는다() {
+        JavaClasses sample = new ClassFileImporter().importClasses(LocklessJob.class);
+
+        assertThatThrownBy(() -> 정기_작업은_ShedLock으로_한_인스턴스에서만_돈다.check(sample))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("LocklessJob.run()");
+    }
+
+    @Test
+    void TaskScheduler로_직접_등록한_작업을_잡는다() {
+        JavaClasses sample = new ClassFileImporter().importClasses(ManualJob.class);
+
+        assertThatThrownBy(() -> 정기_작업은_Scheduled로만_등록한다.check(sample))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("ManualJob");
+    }
+
+    @Test
+    void 메타_애너테이션으로_건_정기_작업도_잡는다() {
+        JavaClasses sample = new ClassFileImporter().importClasses(MetaScheduledJob.class);
+
+        assertThatThrownBy(() -> 정기_작업은_ShedLock으로_한_인스턴스에서만_돈다.check(sample))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("MetaScheduledJob.run()");
+    }
+
+    @Test
+    void Timer와_ScheduledExecutor로_만든_작업을_잡는다() {
+        JavaClasses sample = new ClassFileImporter().importClasses(TimerJob.class, ExecutorJob.class);
+
+        assertThatThrownBy(() -> 정기_작업은_Scheduled로만_등록한다.check(sample))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("TimerJob")
+                .hasMessageContaining("ExecutorJob");
+    }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @Scheduled(fixedDelay = 60_000)
+    @interface EveryMinute {
+    }
+
+    static class MetaScheduledJob {
+
+        @EveryMinute
+        void run() {
+        }
+    }
+
+    static class TimerJob {
+
+        final Timer timer = new Timer();
+    }
+
+    static class ExecutorJob {
+
+        void start() {
+            Executors.newSingleThreadScheduledExecutor();
+        }
+    }
+
+    static class ManualJob {
+
+        ManualJob(TaskScheduler scheduler) {
+            scheduler.scheduleWithFixedDelay(() -> { }, Duration.ofMinutes(1));
+        }
+    }
+
+    static class LocklessJob {
+
+        @Scheduled(fixedDelay = 60_000)
+        void run() {
+        }
     }
 
     /** 헥사고날 구조인 다른 도메인의 클래스는 application.port.inbound 에 있는 것만 쓴다. */

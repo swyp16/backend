@@ -156,6 +156,20 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 
 백오피스 FAQ 관리(14-107)는 백엔드 FAQ 관리자 API를 호출한다.
 
+## 정기 작업
+
+무중단 배포 중이거나 인스턴스를 늘리면 앱이 둘 이상 떠서 정기 작업이 인스턴스마다 돈다([ADR 0030](adr/0030-scheduled-job-single-run.md)).
+
+- **시간에 따른 상태:** 마감, 기간 만료처럼 시각만으로 정해지는 상태는 저장하지 않는다. 조회할 때 `Clock`의 현재 시각과 비교해 계산한다. 이를 위한 정기 작업을 만들지 않는다.
+- **정기 작업이 꼭 필요할 때:** `@Scheduled` 메서드에는 반드시 ShedLock `@SchedulerLock(name = "...")`을 함께 붙여 한 인스턴스에서만 돌린다. `@Scheduled`를 담은 직접 만든 애너테이션도 같다. `name`은 작업마다 다르게 짓는다.
+- **다른 방법 금지:** `TaskScheduler`, `SchedulingConfigurer`, `ScheduledTaskRegistrar`, `ScheduledExecutorService`(`Executors.new*Scheduled*`), `java.util.Timer`로 정기 작업을 만들지 않는다. 이벤트 리스너나 `@Async` 안에서 도는 반복 루프도 금지이고, 이것은 CI가 아니라 리뷰가 본다. 정기 작업이 아닌 용도(예: WebSocket heartbeat)로 꼭 써야 하면 ADR을 쓰고 ArchUnit 규칙에 그 클래스만 허용한다.
+- **멱등:** 정기 작업은 두 번 돌아도 결과가 같게 만든다. "지난 실행 이후 들어온 것"이 아니라 "지금 처리 대상인 것 전부"를 조건으로 찾고, 처리한 행은 상태를 바꿔 다시 잡히지 않게 한다. 실행을 한 번 건너뛰어도 다음 실행이 밀린 것을 처리해야 한다.
+- **처음 도입할 때** 한 PR에서 아래를 함께 한다.
+  - 의존성 `shedlock-spring`, `shedlock-provider-jdbc-template`을 추가한다. ShedLock은 Boot BOM에 없으므로 7.x(Spring 7·Boot 4 대응) 버전을 직접 고정한다(`shedlock-bom`도 된다). springdoc처럼 "Boot BOM을 따른다"의 예외다.
+  - Flyway로 `shedlock` 테이블을 ShedLock 공식 PostgreSQL DDL 그대로 만든다. 시각 컬럼(`lock_until`, `locked_at`)은 `TIMESTAMP`(시간대 없음)이다. ShedLock이 UTC 기준 시간대 없는 값으로 읽고 쓰므로 `TIMESTAMPTZ`로 바꾸면 세션 시간대만큼 락 시각이 어긋난다. 시각 규칙(`TIMESTAMPTZ`)과 공통 컬럼 규칙의 유일한 예외이고, 스키마 검사(`SchemaConventionTest`)는 이 테이블을 뺀다.
+  - 설정 클래스에 `@EnableScheduling`과 `@EnableSchedulerLock(defaultLockAtMostFor = "...")`을 붙이고, `JdbcTemplateLockProvider`는 DB 시각을 쓰게 설정한다(`usingDbTime()`).
+  - `lockAtMostFor`는 작업의 최장 시간보다 넉넉하게 잡는다. `lockAtLeastFor`는 작업이 금방 끝나도 다른 인스턴스가 같은 회차를 다시 돌지 않게 수 초 이상으로 잡는다.
+
 ## 테스트
 
 - 컨트롤러 슬라이스 테스트(`@WebMvcTest`)에는 `@AutoConfigureMockMvc(addFilters = false)`를 붙인다. 필터까지 거치는 동작은 `@SpringBootTest`로 확인한다.
@@ -165,5 +179,5 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 | 도구 | 규칙 |
 |---|---|
 | Checkstyle | 들여쓰기 4칸, 미사용·와일드카드 import |
-| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, 정해진 두 클래스 밖의 `HttpStatus.FORBIDDEN`·`@ResponseStatus(FORBIDDEN)`, `BaseEntity` 미상속·직접 정의한 PK, `*Api` 메서드의 `PageQuery` 파라미터와 `PageResponse` 반환 불일치(`ResponseEntity`로 감싼 것 포함), `PageQuery` 파라미터의 `@Valid`·`@ParameterObject` 누락, `*Api`·컨트롤러의 Spring Data 페이지 타입(`org.springframework.data.domain`·`web`: `Pageable`, `Page`, `PagedModel`, `@PageableDefault` 등), 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.inbound↔adapter.outbound, 다른 도메인의 port.inbound 밖 의존) |
-| 스키마 검사 | 시간대 없는 `TIMESTAMP` 컬럼, `id VARCHAR(12)` PK·`created_at`·`updated_at`이 없는 테이블 (마이그레이션을 적용한 실제 DB로 검사) |
+| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, 정해진 두 클래스 밖의 `HttpStatus.FORBIDDEN`·`@ResponseStatus(FORBIDDEN)`, `BaseEntity` 미상속·직접 정의한 PK, `*Api` 메서드의 `PageQuery` 파라미터와 `PageResponse` 반환 불일치(`ResponseEntity`로 감싼 것 포함), `PageQuery` 파라미터의 `@Valid`·`@ParameterObject` 누락, `*Api`·컨트롤러의 Spring Data 페이지 타입(`org.springframework.data.domain`·`web`: `Pageable`, `Page`, `PagedModel`, `@PageableDefault` 등), 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, `@SchedulerLock` 없는 `@Scheduled`(메타 애너테이션 포함), `TaskScheduler`·`SchedulingConfigurer`·`ScheduledTaskRegistrar`·`ScheduledExecutorService`·`Timer` 사용, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.inbound↔adapter.outbound, 다른 도메인의 port.inbound 밖 의존) |
+| 스키마 검사 | 시간대 없는 `TIMESTAMP` 컬럼, `id VARCHAR(12)` PK·`created_at`·`updated_at`이 없는 테이블 (마이그레이션을 적용한 실제 DB로 검사, `shedlock`은 제외) |
