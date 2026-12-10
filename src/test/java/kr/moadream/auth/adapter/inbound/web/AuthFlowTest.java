@@ -92,8 +92,12 @@ class AuthFlowTest {
     @BeforeEach
     void setUp() {
         CLOCK.now = Instant.parse("2026-12-02T00:00:00Z");
-        jdbc.update("DELETE FROM refresh_tokens");
-        jdbc.update("DELETE FROM members");
+        jdbc.update("TRUNCATE TABLE members CASCADE");
+        jdbc.update("TRUNCATE TABLE terms CASCADE");
+        jdbc.update("INSERT INTO terms VALUES ('TermsOfServ1', 'TERMS_OF_SERVICE', 1, '이용약관 1', '2026-12-01', false, now(), now()),"
+                + " ('TermsOfServ2', 'TERMS_OF_SERVICE', 2, '이용약관 2', '2026-12-20', true, now(), now()),"
+                + " ('PrivacyCons1', 'PRIVACY_CONSENT', 1, '수집 동의 1', '2026-12-20', true, now(), now()),"
+                + " ('PrivacyPoli1', 'PRIVACY_POLICY', 1, '처리방침 1', '2026-12-20', true, now(), now())");
     }
 
     @Test
@@ -129,6 +133,8 @@ class AuthFlowTest {
         MvcTestResult signup = signup(login.session(), "{\"name\":\" 김유나 \",\"termsAgreed\":true,\"privacyAgreed\":true}");
         assertThat(signup).hasStatusOk().bodyJson().isLenientlyEqualTo("{\"returnTo\":\"/f/ABC123\"}");
         assertThat(login.session().isInvalid()).isTrue();
+        assertThat(jdbc.queryForList("SELECT terms_id FROM member_terms_agreements ORDER BY terms_id", String.class))
+                .containsExactly("PrivacyCons1", "TermsOfServ2");
 
         Cookie access = signup.getResponse().getCookie(AuthCookies.ACCESS);
         assertThat(access.isHttpOnly()).isTrue();
@@ -153,7 +159,7 @@ class AuthFlowTest {
 
     @Test
     void 탈퇴한_계정으로_다시_로그인하면_새_회원으로_가입한다() {
-        String old = joinMember.join("KAKAO", "7", null, "유나");
+        String old = joinMember.join("KAKAO", "7", null, "유나", CLOCK.now);
         jdbc.update("UPDATE members SET name = '탈퇴한 사용자', email = NULL, provider_user_id = NULL, "
                 + "withdrawn_at = now() WHERE id = ?", old);
         Started login = startLogin("kakao", "/");
@@ -167,7 +173,7 @@ class AuthFlowTest {
 
     @Test
     void 계정_연결이_남은_탈퇴_회원에게는_로그인시키지_않는다() {
-        String old = joinMember.join("KAKAO", "7", null, "유나");
+        String old = joinMember.join("KAKAO", "7", null, "유나", CLOCK.now);
         jdbc.update("UPDATE members SET withdrawn_at = now() WHERE id = ?", old);
         Started login = startLogin("kakao", "/");
 
@@ -187,6 +193,19 @@ class AuthFlowTest {
         assertThat(signup(login.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":false}"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isZero();
+    }
+
+    @Test
+    void 동의받을_약관이_등록되지_않았으면_회원을_만들지_않는다() {
+        jdbc.update("UPDATE terms SET active = false WHERE type = 'PRIVACY_CONSENT'");
+        Started login = startLogin("kakao", "/");
+        callback(login, "kakao", kakaoUser(7L, "유나"));
+
+        assertThat(signup(login.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                .bodyJson().extractingPath("$.code").isEqualTo("TERMS_NOT_READY");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM member_terms_agreements", Long.class)).isZero();
     }
 
     @Test
@@ -219,7 +238,7 @@ class AuthFlowTest {
 
     @Test
     void 가입한_회원은_바로_원래_화면으로_돌아간다() {
-        joinMember.join("KAKAO", "7", null, "유나");
+        joinMember.join("KAKAO", "7", null, "유나", CLOCK.now);
         Started login = startLogin("kakao", "/f/ABC123");
 
         MvcTestResult callback = callback(login, "kakao", kakaoUser(7L, "유나"));
@@ -232,7 +251,7 @@ class AuthFlowTest {
 
     @Test
     void 프론트_화면_경로가_아니면_홈으로_돌아간다() {
-        joinMember.join("KAKAO", "7", null, "유나");
+        joinMember.join("KAKAO", "7", null, "유나", CLOCK.now);
         Started login = startLogin("kakao", "https://evil.example.com");
 
         assertThat(callback(login, "kakao", kakaoUser(7L, "유나")))
@@ -493,7 +512,7 @@ class AuthFlowTest {
     }
 
     private TokenPair login() {
-        joinMember.join("KAKAO", "7", null, "유나");
+        joinMember.join("KAKAO", "7", null, "유나", CLOCK.now);
         MvcTestResult callback = callback(startLogin("kakao", "/"), "kakao", kakaoUser(7L, "유나"));
         return new TokenPair(callback.getResponse().getCookie(AuthCookies.ACCESS).getValue(),
                 callback.getResponse().getCookie(AuthCookies.REFRESH).getValue());

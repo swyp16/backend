@@ -1,6 +1,5 @@
 package kr.moadream.member.application.service;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import kr.moadream.member.application.port.inbound.GetMemberQuery;
@@ -23,12 +22,10 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
 
     private final LoadMemberPort loadMember;
     private final SaveMemberPort saveMember;
-    private final Clock clock;
 
-    MemberService(LoadMemberPort loadMember, SaveMemberPort saveMember, Clock clock) {
+    MemberService(LoadMemberPort loadMember, SaveMemberPort saveMember) {
         this.loadMember = loadMember;
         this.saveMember = saveMember;
-        this.clock = clock;
     }
 
     @Override
@@ -41,7 +38,7 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
 
     @Override
     @Transactional
-    public String join(String provider, String providerUserId, String email, String name) {
+    public String join(String provider, String providerUserId, String email, String name, Instant agreedAt) {
         SocialProvider socialProvider = SocialProvider.valueOf(provider);
         Optional<Member> existing = loadMember.findBySocialAccount(socialProvider, providerUserId);
         if (existing.isPresent()) {
@@ -51,7 +48,7 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
             return existing.get().id();
         }
         return saveMember.saveNew(Member.join(socialProvider, providerUserId, email, nameOf(name),
-                Instant.now(clock))).id();
+                agreedAt)).id();
     }
 
     @Override
