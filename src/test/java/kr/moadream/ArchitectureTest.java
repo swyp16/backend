@@ -4,6 +4,7 @@ import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMembers;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
@@ -15,6 +16,7 @@ import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -33,12 +35,16 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Transient;
+import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
+import kr.moadream.common.paging.PageQuery;
+import kr.moadream.common.paging.PageResponse;
 import kr.moadream.common.persistence.BaseEntity;
 import org.jooq.PlainSQL;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -85,6 +91,22 @@ class ArchitectureTest {
             .should().beAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
             .orShould().beAnnotatedWith(jakarta.transaction.Transactional.class)
             .because("트랜잭션은 서비스가 연다")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule 목록_API는_PageQuery로_받고_PageResponse로_내린다 = methods()
+            .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Api")
+            .should(takePageQueryIffReturnPageResponse())
+            .because("목록은 page·size 를 PageQuery 로 받고 PageResponse 로 내린다(ADR 0028)")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule API는_Spring_Data_페이지_타입을_쓰지_않는다 = noClasses()
+            .that().haveSimpleNameEndingWith("Api")
+            .or().areAnnotatedWith(RestController.class)
+            .should().dependOnClassesThat()
+            .resideInAnyPackage("org.springframework.data.domain..", "org.springframework.data.web..")
+            .because("페이지 요청·응답은 PageQuery·PageResponse 로만 한다(ADR 0028)")
             .allowEmptyShould(true);
 
     @ArchTest
@@ -211,6 +233,25 @@ class ArchitectureTest {
                         events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
                     }
                 }
+            }
+        };
+    }
+
+    /** PageQuery 를 받는 메서드와 PageResponse 를 반환하는 메서드가 같아야 한다. */
+    private static ArchCondition<JavaMethod> takePageQueryIffReturnPageResponse() {
+        return new ArchCondition<>("PageQuery 를 @Valid @ParameterObject 로 받으면 PageResponse 를 반환하고, PageResponse 를 반환하면 PageQuery 를 받는다") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                boolean takes = method.getRawParameterTypes().stream().anyMatch(t -> t.isEquivalentTo(PageQuery.class));
+                boolean returns = method.getRawReturnType().isEquivalentTo(PageResponse.class);
+                if (takes != returns) {
+                    events.add(SimpleConditionEvent.violated(method, method.getFullName()));
+                }
+                method.getParameters().stream()
+                        .filter(p -> p.getRawType().isEquivalentTo(PageQuery.class))
+                        .filter(p -> !p.isAnnotatedWith(Valid.class) || !p.isAnnotatedWith(ParameterObject.class))
+                        .forEach(p -> events.add(SimpleConditionEvent.violated(method,
+                                method.getFullName() + " 의 PageQuery 에 @Valid·@ParameterObject 가 없다")));
             }
         };
     }

@@ -16,7 +16,7 @@ docker compose --profile mock up --build                    # mock 서버
 ## 문서
 
 - [README](README.md): 버전, 실행, 프로필
-- [코딩 규칙](documents/coding-rules.md): 패키지와 API, 응답 형식, mock, 엔티티와 테이블, DB, 테이블 쓰기 담당, 테스트, CI가 막는 것
+- [코딩 규칙](documents/coding-rules.md): 패키지와 API, 응답 형식, 목록과 페이지네이션, mock, 엔티티와 테이블, DB, 테이블 쓰기 담당, 테스트, CI가 막는 것
 - [mock 서버](documents/mock.md): mock 프로필의 동작과 mock 컨트롤러 작성법
 - [브랜치·커밋·PR](documents/git-workflow.md): 이름 규칙, 머지, 승격, 핫픽스
 - [ADR](documents/adr/README.md): 결정과 이유. 새 결정은 [TEMPLATE](documents/adr/TEMPLATE.md)으로 쓴다

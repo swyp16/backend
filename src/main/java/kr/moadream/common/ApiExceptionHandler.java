@@ -1,7 +1,9 @@
 package kr.moadream.common;
 
+import java.util.Arrays;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanInstantiationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -10,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -20,6 +23,21 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    // 핸들러 메서드 파라미터를 생성자로 바인딩하다 생성자가 값을 거절하면(예: PageQuery 범위 검사) 400 이다.
+    // 그 밖의 생성 실패는 서버 버그라 500 이다. 입력값은 응답에 내리지 않는다.
+    @ExceptionHandler(BeanInstantiationException.class)
+    ResponseEntity<Object> handleRejectedBinding(
+            BeanInstantiationException ex, HandlerMethod handler, WebRequest request) {
+        boolean bindingParameter = handler != null && Arrays.stream(handler.getMethodParameters())
+                .anyMatch(parameter -> parameter.getParameterType().equals(ex.getBeanClass()));
+        if (!bindingParameter || !(ex.getCause() instanceof IllegalArgumentException)) {
+            return handleUnexpected(ex, request);
+        }
+        log.debug("요청 파라미터 바인딩 거절: {}", ex.getBeanClass().getName());
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 파라미터가 올바르지 않습니다.");
+        return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+    }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {

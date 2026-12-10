@@ -10,7 +10,7 @@
 
 ## 응답 형식
 
-- **성공:** DTO를 그대로 반환한다. 공통 래퍼는 없다.
+- **성공:** DTO를 그대로 반환한다. 공통 래퍼는 없다. 목록은 예외다([목록과 페이지네이션](#목록과-페이지네이션)).
 - **오류:** ProblemDetail(RFC 9457, `application/problem+json`)에 `code`를 붙인다. 비즈니스 오류는 `ErrorResponseException`을 상속해 던진다. 변환은 `kr.moadream.common.ApiExceptionHandler`가 한다.
 
 ```java
@@ -29,6 +29,22 @@ public class FundingClosedException extends ErrorResponseException {
 ```
 
 검증 실패, 없는 경로, 처리하지 못한 예외 같은 그 밖의 오류도 같은 형식이다. 이때 `code`는 HTTP 상태 이름(`BAD_REQUEST`, `NOT_FOUND`, `INTERNAL_SERVER_ERROR` 등)이다.
+
+## 목록과 페이지네이션
+
+건수가 늘어나는 목록(위시리스트, 모금 현황, 롤링페이퍼, 문의 내역 등)에 적용한다([ADR 0028](adr/0028-list-offset-pagination.md)).
+
+- **요청:** 반드시 `kr.moadream.common.paging.PageQuery`를 `@Valid @ParameterObject PageQuery query`로 받는다. 쿼리 파라미터는 `page`(0부터, 기본 0)와 `size`(기본 20, 최대 100)뿐이다. 이름을 바꾸거나 기본값·최대값을 엔드포인트마다 다르게 두지 않는다. 빈 값(`page=`, `size=`)은 기본값이고, `sort` 등 정의하지 않은 파라미터는 무시한다.
+- **범위 밖:** 음수 `page`, 1 미만이나 100 초과 `size`, 숫자가 아닌 값은 400 `BAD_REQUEST`다. 값을 조용히 고치지(clamp) 않는다. 마지막 페이지 뒤의 `page`는 오류가 아니라 빈 `items`다.
+- **응답:** 반드시 `PageResponse<T>`를 반환하고, `PageResponse.of(items, query, totalCount)`로 만든다. `ResponseEntity`로 감싸지 않는다. 배열(`List<T>`)이나 직접 만든 목록 래퍼를 반환하지 않는다. `items`가 `size`보다 많으면 `of`가 예외를 던진다.
+  ```json
+  {"items": [], "page": 0, "size": 20, "totalCount": 45, "hasNext": true}
+  ```
+- **조회:** 한 페이지만 DB에서 읽는다(jOOQ `.limit(query.size()).offset(query.offset())`). 전체를 읽은 뒤 메모리에서 자르지 않는다. `totalCount`는 같은 조건의 `count`로 구한다.
+- **정렬:** 엔드포인트마다 고정한다. 클라이언트 정렬 파라미터(`sort` 등)는 받지 않는다. 마지막 정렬 키는 반드시 `id`로 해 순서가 매번 같게 한다.
+- **정렬 표기:** `*Api` 메서드의 `@Operation(description)`에 `정렬: ...` 한 줄로 쓴다. 예: `정렬: 확인 대기 먼저, 그다음 created_at 내림차순, id 내림차순`.
+- **수작업 래퍼 금지:** 건수가 늘어나는 목록을 페이지 없이 `XxxResponse(List<Item> items)`처럼 감싸 반환하지 않는다. ArchUnit이 잡지 못하므로 리뷰에서 막는다.
+- **예외:** 운영자가 관리하는 고정된 짧은 목록(FAQ)은 배열을 그대로 반환해도 된다. 고정 개수만 보여 주는 요약(예: 홈 상위 N개)은 페이지 목록이 아니므로 요약 응답 DTO 안의 배열로 둔다.
 
 ## mock
 
@@ -117,5 +133,5 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 | 도구 | 규칙 |
 |---|---|
 | Checkstyle | 들여쓰기 4칸, 미사용·와일드카드 import |
-| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, `BaseEntity` 미상속·직접 정의한 PK, 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.inbound↔adapter.outbound, 다른 도메인의 port.inbound 밖 의존) |
+| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, `BaseEntity` 미상속·직접 정의한 PK, `*Api` 메서드의 `PageQuery` 파라미터와 `PageResponse` 반환 불일치(`ResponseEntity`로 감싼 것 포함), `PageQuery` 파라미터의 `@Valid`·`@ParameterObject` 누락, `*Api`·컨트롤러의 Spring Data 페이지 타입(`org.springframework.data.domain`·`web`: `Pageable`, `Page`, `PagedModel`, `@PageableDefault` 등), 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.inbound↔adapter.outbound, 다른 도메인의 port.inbound 밖 의존) |
 | 스키마 검사 | 시간대 없는 `TIMESTAMP` 컬럼, `id VARCHAR(12)` PK·`created_at`·`updated_at`이 없는 테이블 (마이그레이션을 적용한 실제 DB로 검사) |
