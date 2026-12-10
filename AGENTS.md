@@ -28,7 +28,7 @@ docker compose --profile mock up --build                    # mock 서버
 - 브랜치는 `feature/{이슈 키}`, 커밋은 `{타입}({이슈 키}): 요약`, PR 제목은 `[{이슈 키}] 요약`이다. CI가 검사한다.
 - API를 만들거나 바꾸면 `*Api` 인터페이스, 실제 컨트롤러, mock 컨트롤러를 함께 맞춘다.
 - 테이블을 만들면 코딩 규칙의 테이블 쓰기 담당 표에 적는다. 마이그레이션 번호는 `develop`의 마지막 번호 다음이다.
-- `member`, `auth`, `product`, `image`, `terms`는 헥사고날 구조다. 다른 도메인에서는 `application.port.inbound`로만 부른다.
+- `member`, `auth`, `product`, `image`, `terms`, `wish`는 헥사고날 구조다. 다른 도메인에서는 `application.port.inbound`로만 부른다.
 - `@WebMvcTest`에는 `@AutoConfigureMockMvc(addFilters = false)`를 붙인다.
 - 기획 숫자 규칙(금액, 글자 수, 기간 등)은 `kr.moadream.common.Policy` 상수로 쓰고 리터럴로 쓰지 않는다. 값을 바꾸면 [정책 값](documents/policy-values.md) 표도 고친다.
 - 비밀값과 서버 접속 정보는 repo에 두지 않는다.

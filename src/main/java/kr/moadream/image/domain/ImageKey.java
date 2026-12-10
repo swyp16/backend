@@ -8,7 +8,10 @@ import java.util.regex.Pattern;
  */
 public record ImageKey(String value) {
 
-    private static final Pattern FORMAT = Pattern.compile("[a-z0-9-]+(/[a-z0-9-]+)*\\.[a-z0-9]+");
+    /** 반복 그룹은 소유 수량자로 둔다(긴 입력에서도 되돌아가며 재귀하지 않는다). */
+    public static final String REGEX = "[a-z0-9-]+(?:/[a-z0-9-]+)*+\\.[a-z0-9]+";
+
+    private static final Pattern FORMAT = Pattern.compile(REGEX);
 
     public ImageKey {
         if (value == null || !FORMAT.matcher(value).matches()) {
