@@ -95,6 +95,20 @@ class FundingMockController implements FundingApi {
 
 API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작과 mock 데이터 규칙은 [mock 서버](mock.md)에 있다.
 
+## 다른 회원의 리소스
+
+본인만 볼 수 있거나 참여코드를 인증해야 볼 수 있는 리소스(참여코드 인증 전의 친구 몰래 펀딩, 개설자가 아닌 회원의 모금 현황, 다른 회원의 문의·참여 내역 등)에 적용한다.
+
+- 조건을 만족하지 않는 요청에는 반드시 `kr.moadream.common.NotFoundException`을 던진다. 없는 ID에도 같은 예외를 던진다.
+- 이 경우 403, 도메인별 NotFound 예외, 다른 `code`·`detail`을 쓰지 않는다. 응답은 아래 하나다.
+  ```json
+  {"status": 404, "title": "Not Found", "detail": "리소스를 찾을 수 없습니다.", "code": "NOT_FOUND"}
+  ```
+- 소유·참여코드 확인은 리소스 상태에 따른 다른 오류(409, 400 등)보다 먼저 한다. 확인 전에는 다른 오류를 내지 않는다.
+- 이런 조회·수정·삭제 API에는 다른 회원의 ID 요청과 없는 ID 요청의 응답(상태, Content-Type, 본문)이 같은지 확인하는 테스트를 둔다.
+- 403은 `kr.moadream.auth.adapter.inbound.web.SecurityConfig`, `kr.moadream.common.security.AdminApiSecurityConfiguration` 밖에서 쓰지 않는다. CI는 `HttpStatus.FORBIDDEN` 사용과 `@ResponseStatus(FORBIDDEN)`을 막는다. 숫자로 쓰는 403(`HttpStatus.valueOf(403)`, `ResponseEntity.status(403)`, `HttpServletResponse.SC_FORBIDDEN` 등)도 금지이고, 리뷰에서 확인한다.
+- 이 절의 대상이 아닌 리소스는 도메인별 `*_NOT_FOUND`를 써도 된다.
+
 ## 엔티티와 테이블
 
 - **PK:** 모든 엔티티는 `BaseEntity`를 상속한다. PK는 NanoID 12자(영문 대소문자와 숫자)이고, 저장할 때 자체 생성기(`NanoId`)가 채운다. 생성자나 필드 초기화로 ID를 넣지 않는다. 외부(URL, API)에도 이 ID를 그대로 쓴다. `@Id`, `@GeneratedValue`를 직접 쓰지 않는다.
@@ -151,5 +165,5 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 | 도구 | 규칙 |
 |---|---|
 | Checkstyle | 들여쓰기 4칸, 미사용·와일드카드 import |
-| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, `BaseEntity` 미상속·직접 정의한 PK, `*Api` 메서드의 `PageQuery` 파라미터와 `PageResponse` 반환 불일치(`ResponseEntity`로 감싼 것 포함), `PageQuery` 파라미터의 `@Valid`·`@ParameterObject` 누락, `*Api`·컨트롤러의 Spring Data 페이지 타입(`org.springframework.data.domain`·`web`: `Pageable`, `Page`, `PagedModel`, `@PageableDefault` 등), 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.inbound↔adapter.outbound, 다른 도메인의 port.inbound 밖 의존) |
+| ArchUnit | DTO의 엔티티 의존, 컨트롤러의 Repository·엔티티 의존, 컨트롤러의 `@Transactional`, 도메인 사이 패키지 순환, `@Query`·`@NativeQuery`, 문자열을 받는 jOOQ API, `LocalDateTime`, 현재 시각 직접 호출, 정해진 두 클래스 밖의 `HttpStatus.FORBIDDEN`·`@ResponseStatus(FORBIDDEN)`, `BaseEntity` 미상속·직접 정의한 PK, `*Api` 메서드의 `PageQuery` 파라미터와 `PageResponse` 반환 불일치(`ResponseEntity`로 감싼 것 포함), `PageQuery` 파라미터의 `@Valid`·`@ParameterObject` 누락, `*Api`·컨트롤러의 Spring Data 페이지 타입(`org.springframework.data.domain`·`web`: `Pageable`, `Page`, `PagedModel`, `@PageableDefault` 등), 이름이 `Amount`·`Price`로 끝나는데 `long`·`Long`이 아닌 필드, 문자열이 아닌 enum 저장, 헥사고날 경계(domain의 `java.*` 밖 의존, application→adapter, adapter.inbound↔adapter.outbound, 다른 도메인의 port.inbound 밖 의존) |
 | 스키마 검사 | 시간대 없는 `TIMESTAMP` 컬럼, `id VARCHAR(12)` PK·`created_at`·`updated_at`이 없는 테이블 (마이그레이션을 적용한 실제 DB로 검사) |
