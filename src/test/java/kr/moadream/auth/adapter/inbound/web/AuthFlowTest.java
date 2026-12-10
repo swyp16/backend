@@ -26,6 +26,8 @@ import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -196,6 +198,17 @@ class AuthFlowTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"a\\u0000b", "\\ud800", "\\u3164", "\\u00a0", "\\u200b", "유\\u202e나", "유\\n나"})
+    void 쓸_수_없는_글자가_있는_이름으로는_가입하지_않는다(String name) {
+        Started login = startLogin("kakao", "/");
+        callback(login, "kakao", kakaoUser(7L, "유나"));
+
+        assertThat(signup(login.session(), "{\"name\":\"" + name + "\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isZero();
+    }
+
     @Test
     void 소셜_로그인을_거치지_않고_가입할_수_없다() {
         assertThat(signup(new MockHttpSession(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
@@ -261,6 +274,17 @@ class AuthFlowTest {
 
         String rotated = first.getResponse().getCookie(AuthCookies.REFRESH).getValue();
         assertThat(refresh(rotated)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\u3164", "\u00a0", "유\n나"})
+    void 예전_규칙으로_저장된_이름이어도_연장하고_다시_로그인한다(String storedName) {
+        TokenPair tokens = login();
+        jdbc.update("UPDATE members SET name = ?", storedName);
+
+        assertThat(refresh(tokens.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(callback(startLogin("kakao", "/"), "kakao", kakaoUser(7L, "유나")))
+                .hasStatus(HttpStatus.FOUND).redirectedUrl().isEqualTo(FRONT + "/");
     }
 
     @Test

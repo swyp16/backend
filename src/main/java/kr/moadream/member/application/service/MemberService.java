@@ -4,9 +4,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
 import kr.moadream.member.application.port.inbound.GetMemberQuery;
+import kr.moadream.member.application.port.inbound.InvalidMemberNameException;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
 import kr.moadream.member.application.port.inbound.MemberProfile;
+import kr.moadream.member.application.port.inbound.UpdateMemberNameUseCase;
 import kr.moadream.member.application.port.outbound.LoadMemberPort;
 import kr.moadream.member.application.port.outbound.SaveMemberPort;
 import kr.moadream.member.domain.Member;
@@ -17,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseCase {
+class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseCase, UpdateMemberNameUseCase {
 
     private final LoadMemberPort loadMember;
     private final SaveMemberPort saveMember;
@@ -47,7 +49,7 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
             }
             return existing.get().id();
         }
-        return saveMember.saveNew(Member.join(socialProvider, providerUserId, email, new MemberName(name),
+        return saveMember.saveNew(Member.join(socialProvider, providerUserId, email, nameOf(name),
                 Instant.now(clock))).id();
     }
 
@@ -60,7 +62,27 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
     @Override
     public MemberProfile getMe(String memberId) {
         return loadMember.findById(memberId)
+                .filter(member -> !member.isWithdrawn())
                 .map(member -> new MemberProfile(member.id(), member.name().value(), member.email()))
                 .orElseThrow(MemberNotFoundException::new);
+    }
+
+    @Override
+    @Transactional
+    public MemberProfile updateName(String memberId, String name) {
+        MemberName newName = nameOf(name);
+        Member member = loadMember.findByIdForUpdate(memberId)
+                .filter(found -> !found.isWithdrawn())
+                .orElseThrow(MemberNotFoundException::new);
+        saveMember.updateName(member.id(), newName);
+        return new MemberProfile(member.id(), newName.value(), member.email());
+    }
+
+    private static MemberName nameOf(String name) {
+        try {
+            return MemberName.of(name);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidMemberNameException(e);
+        }
     }
 }
