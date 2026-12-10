@@ -1,6 +1,7 @@
 package kr.moadream.faq.adapter.inbound.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -72,6 +73,8 @@ class FaqControllerTest {
     @Test
     void 공개_FAQ_경로에는_등록_요청을_처리하는_메서드가_없다() throws Exception {
         mvc.perform(post("/v1/support/faqs"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/v1/support/faqs").with(jwt()))
                 .andExpect(status().isMethodNotAllowed());
     }
 
