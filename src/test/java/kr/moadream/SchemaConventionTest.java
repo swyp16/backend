@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Flyway 마이그레이션을 적용한 실제 DB 로 스키마 규칙을 검사한다.
+ * shedlock 은 ShedLock 공식 DDL 을 그대로 써서 뺀다(ADR 0030).
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -25,7 +26,7 @@ class SchemaConventionTest {
                 FROM information_schema.columns
                 WHERE table_schema = 'public'
                   AND data_type = 'timestamp without time zone'
-                  AND table_name <> 'flyway_schema_history'
+                  AND table_name NOT IN ('flyway_schema_history', 'shedlock')
                 """, String.class))
                 .as("시간대 없는 TIMESTAMP 컬럼. TIMESTAMPTZ 로 바꾼다")
                 .isEmpty();
@@ -38,7 +39,7 @@ class SchemaConventionTest {
                 FROM information_schema.tables t
                 WHERE t.table_schema = 'public'
                   AND t.table_type = 'BASE TABLE'
-                  AND t.table_name <> 'flyway_schema_history'
+                  AND t.table_name NOT IN ('flyway_schema_history', 'shedlock')
                   AND (NOT EXISTS (SELECT 1 FROM information_schema.columns c
                                    WHERE c.table_schema = 'public' AND c.table_name = t.table_name
                                      AND c.column_name = 'id' AND c.data_type = 'character varying'
