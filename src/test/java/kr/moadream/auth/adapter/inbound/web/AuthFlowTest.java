@@ -199,7 +199,8 @@ class AuthFlowTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"a\\u0000b", "\\ud800", "\\u3164", "\\u00a0", "\\u200b", "유\\u202e나", "유\\n나"})
+    @ValueSource(strings = {"a\\u0000b", "\\ud800", "\\u3164", "\\u00a0", "\\u200b", "유\\u202e나", "유\\n나",
+            "유\\u2028나", "유\\u2029나", "유\\u2067나", "\\u115f", "\\u1160", "\\uffa0"})
     void 쓸_수_없는_글자가_있는_이름으로는_가입하지_않는다(String name) {
         Started login = startLogin("kakao", "/");
         callback(login, "kakao", kakaoUser(7L, "유나"));
