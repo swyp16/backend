@@ -28,7 +28,7 @@ public class FundingClosedException extends ErrorResponseException {
 {"status": 409, "title": "Conflict", "detail": "이미 종료된 펀딩입니다.", "code": "FUNDING_CLOSED"}
 ```
 
-검증 실패, 없는 경로, 처리하지 못한 예외 같은 그 밖의 오류도 같은 형식이다. 이때 `code`는 HTTP 상태 이름(`BAD_REQUEST`, `NOT_FOUND`, `INTERNAL_SERVER_ERROR` 등)이다. Spring이 만든 400(본문을 읽지 못함, 형식·검증 실패, 필수 파라미터 없음)의 `detail`은 항상 `"요청 값이 올바르지 않습니다."`이고 입력값을 담지 않는다. 비즈니스 오류는 직접 넣은 `detail`을 그대로 내린다. 화면은 `detail`이 아니라 `code`로 분기한다.
+검증 실패, 없는 경로, 처리하지 못한 예외 같은 그 밖의 오류도 같은 형식이다. 이때 `code`는 HTTP 상태 이름(`BAD_REQUEST`, `NOT_FOUND`, `INTERNAL_SERVER_ERROR` 등)이다. 컨트롤러가 처리하는 요청의 400(본문을 읽지 못함, 검증 실패, 필수 파라미터 없음, 파라미터 변환 실패, 컨트롤러가 읽는 파라미터의 깨진 퍼센트 인코딩)은 `detail`이 `"요청 값이 올바르지 않습니다."`이고 입력값을 담지 않는다. 요청이 컨트롤러에 닿기 전 연결 단계에서 Tomcat이 바로 내는 400은 여기에 해당하지 않는다. 비즈니스 오류(`kr.moadream` 패키지의 `ErrorResponseException` 하위 클래스)는 직접 넣은 `detail`을 그대로 내린다. 화면은 `detail`이 아니라 `code`로 분기한다.
 
 ### JSON 규약
 
@@ -150,11 +150,11 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 
 | 테이블 | 쓰기 담당 도메인(패키지) | 담당자 |
 |---|---|---|
-| members | member, backoffice(탈퇴 처리) | 강민철 |
-| refresh_tokens | auth, backoffice(탈퇴 처리) | 강민철 |
+| members | member | 강민철 |
+| refresh_tokens | auth | 강민철 |
 | `faqs` | `faq` | 14-105 |
 
-백오피스 FAQ 관리(14-107)는 백엔드 FAQ 관리자 API를 호출한다.
+백오피스는 테이블에 쓰지 않는다. FAQ와 회원은 관리자 API([FAQ](faq-admin-api.md), [회원](member-admin-api.md))를 부른다.
 
 ## 정기 작업
 

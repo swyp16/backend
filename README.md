@@ -62,4 +62,5 @@ docker compose --profile mock up --build
 - [정책 값](documents/policy-values.md): 기획 숫자 규칙(금액, 글자 수, 기간 등)의 상수와 근거, 지켜야 할 규칙
 - [mock 서버](documents/mock.md): mock 프로필의 동작과 mock 컨트롤러 작성법
 - [브랜치·커밋·PR](documents/git-workflow.md): 이름 규칙, 머지, 승격, 핫픽스, 배포, 알림
+- 관리자 API: [FAQ](documents/faq-admin-api.md), [회원](documents/member-admin-api.md). 백오피스가 부른다
 - [ADR](documents/adr/README.md): 트레이드오프가 있었던 결정
