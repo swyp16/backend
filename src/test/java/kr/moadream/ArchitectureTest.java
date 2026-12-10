@@ -19,6 +19,7 @@ import com.tngtech.archunit.core.domain.JavaField;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.properties.HasAnnotations;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -48,6 +49,8 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -177,6 +180,18 @@ class ArchitectureTest {
             .because("enum 은 @Enumerated(EnumType.STRING) 으로 저장한다")
             .allowEmptyShould(true);
 
+    private static final List<String> FORBIDDEN_ALLOWED = List.of(
+            "kr.moadream.auth.adapter.inbound.web.SecurityConfig",
+            "kr.moadream.common.security.AdminApiSecurityConfiguration");
+
+    @ArchTest
+    static final ArchRule FORBIDDEN은_정해진_설정_클래스에서만_쓴다 = classes()
+            .that(DescribedPredicate.describe("정해진 설정 클래스(중첩 클래스 포함)가 아니다",
+                    javaClass -> FORBIDDEN_ALLOWED.stream().noneMatch(allowed ->
+                            javaClass.getName().equals(allowed) || javaClass.getName().startsWith(allowed + "$"))))
+            .should(notUseForbidden())
+            .because("다른 회원의 리소스는 kr.moadream.common.NotFoundException(404)으로 응답한다");
+
     // 헥사고날 구조(ADR 0025): domain, application, adapter 하위 패키지가 있는 도메인에 적용된다.
 
     @ArchTest
@@ -255,6 +270,30 @@ class ArchitectureTest {
                                 method.getFullName() + " 의 PageQuery 에 @Valid·@ParameterObject 가 없다")));
             }
         };
+    }
+
+    /** HttpStatus.FORBIDDEN 을 읽거나 @ResponseStatus(FORBIDDEN) 을 클래스·메서드에 붙인다. */
+    private static ArchCondition<JavaClass> notUseForbidden() {
+        return new ArchCondition<>("HttpStatus.FORBIDDEN 을 쓰지 않는다") {
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                origin.getFieldAccessesFromSelf().stream()
+                        .filter(access -> access.getTargetOwner().isEquivalentTo(HttpStatus.class)
+                                && access.getName().equals("FORBIDDEN"))
+                        .forEach(access -> events.add(SimpleConditionEvent.violated(access, access.getDescription())));
+                if (forbiddenStatus(origin)) {
+                    events.add(SimpleConditionEvent.violated(origin, origin.getName() + " 에 @ResponseStatus(FORBIDDEN)"));
+                }
+                origin.getMethods().stream().filter(ArchitectureTest::forbiddenStatus).forEach(method ->
+                        events.add(SimpleConditionEvent.violated(method, method.getFullName() + " 에 @ResponseStatus(FORBIDDEN)")));
+            }
+        };
+    }
+
+    private static boolean forbiddenStatus(HasAnnotations<?> annotated) {
+        return annotated.tryGetAnnotationOfType(ResponseStatus.class)
+                .map(status -> status.value() == HttpStatus.FORBIDDEN || status.code() == HttpStatus.FORBIDDEN)
+                .orElse(false);
     }
 
     private static String domainOf(String packageName) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import java.util.Map;
 import kr.moadream.common.paging.PageQuery;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.BeanInstantiationException;
@@ -20,8 +21,10 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -69,6 +72,19 @@ class ApiExceptionHandlerTest {
         assertThat(response.getContentAsString()).contains("\"code\":\"INTERNAL_SERVER_ERROR\"");
     }
 
+    @Test
+    void 다른_회원의_리소스는_없는_ID와_같은_404를_내린다() throws Exception {
+        assertThat(mvc.get().uri("/test/owned/r1").param("memberId", "alice").exchange()).hasStatusOk();
+
+        MvcTestResult others = mvc.get().uri("/test/owned/r1").param("memberId", "bob").exchange();
+        MvcTestResult missing = mvc.get().uri("/test/owned/r2").param("memberId", "bob").exchange();
+
+        assertProblem(missing, 404, "NOT_FOUND");
+        assertThat(others.getResponse().getStatus()).isEqualTo(missing.getResponse().getStatus());
+        assertThat(others.getResponse().getContentType()).isEqualTo(missing.getResponse().getContentType());
+        assertThat(others).bodyText().isEqualTo(missing.getResponse().getContentAsString());
+    }
+
     // 민감정보(14-44): 검증 실패나 읽지 못한 요청의 오류 응답에 입력값을 되돌려주지 않는다.
     @Test
     void 검증_실패_응답에_입력값이_없다() {
@@ -97,11 +113,21 @@ class ApiExceptionHandlerTest {
     @RestController
     static class ThrowingController {
 
+        private static final Map<String, String> OWNERS = Map.of("r1", "alice");
+
         @GetMapping("/test/business")
         void business() {
             ErrorResponseException e = new ErrorResponseException(HttpStatus.CONFLICT);
             e.getBody().setProperty("code", "FUNDING_CLOSED");
             throw e;
+        }
+
+        @GetMapping("/test/owned/{id}")
+        String owned(@PathVariable String id, @RequestParam String memberId) {
+            if (!memberId.equals(OWNERS.get(id))) {
+                throw new NotFoundException();
+            }
+            return id;
         }
 
         @PostMapping("/test/account")
