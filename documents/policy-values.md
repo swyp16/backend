@@ -13,6 +13,7 @@
 7. 기간 상수(`Period`)는 KST `LocalDate`에 더한다(`LocalDate.now(clock.withZone(CommonConfig.KST)).plus(...)`). `Instant`에 직접 더하지 않는다. 월 단위는 예외가 난다.
 8. 참여코드는 검증 전에 대문자로 바꾼다. `PARTICIPATION_CODE_PATTERN`은 바꾼 값에 적용한다.
 9. `domain` 패키지(순수 Java)에서도 `Policy`를 쓴다. ArchUnit이 `domain`의 `kr.moadream` 의존 중 `Policy`만 허용한다.
+10. 기획이 아니라 API 계약으로 정한 숫자는 `Policy`에 두지 않는다. 예: 페이지 `size` 기본 20·최대 100은 `PageQuery.DEFAULT_SIZE`·`MAX_SIZE`를 쓴다([ADR 0028](adr/0028-list-offset-pagination.md)).
 
 ## 값
 
