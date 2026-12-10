@@ -4,11 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -47,6 +52,33 @@ class BadRequestDetailTest {
     void 파라미터_오류는_고정_detail이다() {
         assertFixed(mvc.get().uri("/test/param").param("at", "secret-1").exchange());
         assertFixed(mvc.get().uri("/test/param").exchange()); // 필수 파라미터 없음
+        assertFixed(mvc.get().uri("/test/size").param("q", "secret-1").exchange()); // @RequestParam 검증 실패
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void 퍼센트_인코딩이_깨진_파라미터는_고정_detail이고_값을_로그에_남기지_않는다(CapturedOutput output) {
+        assertFixed(mvc.get().uri("/test/encoding").exchange());
+        assertFixed(mvc.get().uri("/test/encoding").param("code", "999").exchange()); // 알 수 없는 상태
+        assertFixed(mvc.get().uri("/test/encoding").param("code", "200").exchange()); // 오류가 아닌 상태
+        assertThat(output).doesNotContain("secret");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void Tomcat이_붙인_400이_아닌_상태는_그대로_내리고_값을_로그에_남기지_않는다(CapturedOutput output) {
+        MvcTestResult result = mvc.get().uri("/test/encoding").param("code", "413").exchange();
+
+        assertThat(result).hasStatus(413).bodyJson().extractingPath("$.code").isEqualTo("CONTENT_TOO_LARGE");
+        assertThat(result).bodyJson().doesNotHavePath("$.detail");
+        assertThat(result).bodyText().doesNotContain("secret");
+        assertThat(output).doesNotContain("secret");
+    }
+
+    @Test
+    void 사백이_아닌_Spring_오류는_detail을_그대로_둔다() {
+        assertThat(mvc.post().uri("/test/param"))
+                .hasStatus(405).bodyJson().extractingPath("$.detail").isEqualTo("Method 'POST' is not supported.");
     }
 
     @Test
@@ -81,10 +113,27 @@ class BadRequestDetailTest {
 
         @GetMapping("/test/business")
         void business() {
-            ErrorResponseException e = new ErrorResponseException(HttpStatus.BAD_REQUEST);
-            e.getBody().setDetail("마감일이 지났습니다.");
-            e.getBody().setProperty("code", "FUNDING_CLOSED");
-            throw e;
+            throw new FundingClosedException();
+        }
+
+        @GetMapping("/test/size")
+        void size(@RequestParam @Size(max = 3) String q) {
+        }
+
+        // 실제 요청에서는 Tomcat 이 ?q=%FF 같은 파라미터를 읽을 때 던진다. 메시지에 입력값이 들어 있다.
+        // 파라미터가 너무 많거나 크면 413 같은 상태를 붙인다.
+        @GetMapping("/test/encoding")
+        void encoding(@RequestParam(defaultValue = "400") int code) {
+            throw new InvalidParameterException("Character decoding failed. Parameter [q] with value [secret-1]", code);
+        }
+    }
+
+    static class FundingClosedException extends ErrorResponseException {
+
+        FundingClosedException() {
+            super(HttpStatus.BAD_REQUEST);
+            getBody().setDetail("마감일이 지났습니다.");
+            getBody().setProperty("code", "FUNDING_CLOSED");
         }
     }
 }

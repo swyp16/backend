@@ -1,6 +1,7 @@
 package kr.moadream.common;
 
 import java.util.Arrays;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanInstantiationException;
@@ -9,7 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.RequestAttributes;
@@ -47,6 +47,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
+    // Tomcat 이 파라미터를 읽지 못하면(예: 퍼센트 인코딩이 깨진 ?q=%FF) 예외에 붙인 상태(413 등)로, 없거나 이상하면 400 으로 내린다.
+    // 400 의 detail 은 handleExceptionInternal 이 고정 문구로 바꾼다. 예외 메시지에 입력값이 들어 있어 로그에 남기지 않는다.
+    @ExceptionHandler(InvalidParameterException.class)
+    ResponseEntity<Object> handleInvalidParameter(InvalidParameterException ex, WebRequest request) {
+        HttpStatus status = HttpStatus.resolve(ex.getErrorCode());
+        if (status == null || !status.isError()) {
+            status = HttpStatus.BAD_REQUEST;
+        }
+        return handleExceptionInternal(ex, ProblemDetail.forStatus(status), new HttpHeaders(), status, request);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
         log.error("처리하지 못한 예외", ex);
@@ -63,7 +74,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     // Spring 기본 오류(404, 405, 검증 실패 등)는 부모가 만든 본문에 code 를 채운다.
-    // 400 은 detail 도 고정 문구로 바꾼다. 우리가 던진 ErrorResponseException 은 자기 detail 을 그대로 둔다.
+    // 400 은 detail 도 고정 문구로 바꾼다. 우리 비즈니스 예외(kr.moadream 패키지의 클래스)만 자기 detail 을 그대로 둔다.
+    // Spring 의 ErrorResponseException 하위 예외(파라미터 검증 실패 등)도 고정 문구다.
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
@@ -74,7 +86,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             problem.setProperty("code", status != null ? status.name() : String.valueOf(statusCode.value()));
         }
         if (response != null && response.getBody() instanceof ProblemDetail problem
-                && statusCode.value() == HttpStatus.BAD_REQUEST.value() && !(ex instanceof ErrorResponseException)) {
+                && statusCode.value() == HttpStatus.BAD_REQUEST.value()
+                && !ex.getClass().getName().startsWith("kr.moadream.")) {
             problem.setDetail(BAD_REQUEST_DETAIL);
         }
         return response;
