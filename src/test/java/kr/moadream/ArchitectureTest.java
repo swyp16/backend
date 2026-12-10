@@ -1,6 +1,9 @@
 package kr.moadream;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.belongToAnyOf;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackages;
 import static com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
@@ -53,6 +56,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
+import kr.moadream.common.Policy;
 import kr.moadream.common.persistence.BaseEntity;
 import org.jooq.PlainSQL;
 import org.junit.jupiter.api.Test;
@@ -234,8 +238,9 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule 도메인_모델은_순수_Java다 = noClasses()
             .that().resideInAPackage("kr.moadream.*.domain..")
-            .should().dependOnClassesThat().resideOutsideOfPackages("java..", "kr.moadream.*.domain..")
-            .because("저장·웹·보안은 adapter 가 맡는다")
+            .should().dependOnClassesThat(resideOutsideOfPackages("java..", "kr.moadream.*.domain..")
+                    .and(not(belongToAnyOf(Policy.class))))
+            .because("저장·웹·보안은 adapter 가 맡는다. 기획 숫자 규칙(Policy)만 쓸 수 있다")
             .allowEmptyShould(true);
 
     @ArchTest

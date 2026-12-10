@@ -1,6 +1,7 @@
 package kr.moadream.product.adapter.inbound.web;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import kr.moadream.common.Policy;
 import kr.moadream.product.application.port.inbound.ProductLookupResult;
 
 /**
@@ -28,7 +29,8 @@ public record ProductLookupResponse(
                 r.imageKey(), r.imageUrl(), r.url());
     }
 
-    @Schema(description = "FOUND: 불러옴, MANUAL: 직접 입력으로 넘긴다(지원하지 않는 링크, 없는 상품, 조회 실패, 15초 초과)")
+    @Schema(description = "FOUND: 불러옴, MANUAL: 직접 입력으로 넘긴다(지원하지 않는 링크, 없는 상품, 조회 실패, "
+            + Policy.PRODUCT_LOOKUP_WAIT_SECONDS + "초 초과)")
     public enum Result {
         FOUND,
         MANUAL

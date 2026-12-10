@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import kr.moadream.common.Policy;
 import kr.moadream.image.application.port.inbound.GetImageUrlQuery;
 import kr.moadream.image.application.port.inbound.StoreImageUseCase;
 import kr.moadream.product.application.port.inbound.LookupProductUseCase;
@@ -22,8 +23,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
- * 기다리는 시간({@code app.item-lookup.wait}, 15초)을 넘기면 직접 입력으로 넘기고, 조회는 뒤에서 끝까지 돌려
- * 결과를 링크별로 하루 동안 캐시한다. 같은 링크의 조회가 이미 돌고 있으면 그 결과를 같이 기다린다.
+ * 기다리는 시간({@code app.item-lookup.wait}, 기본 {@link Policy#PRODUCT_LOOKUP_WAIT_SECONDS}초)을 넘기면 직접 입력으로
+ * 넘기고, 조회는 뒤에서 끝까지 돌려 결과를 링크별로 하루 동안 캐시한다. 같은 링크의 조회가 이미 돌고 있으면 그 결과를 같이 기다린다.
  * 조회가 {@code app.item-lookup.give-up}(2분)이 지나도 끝나지 않으면 버리고, 그 링크는 다음 요청에서 다시 조회한다.
  * 버린 조회의 결과는 캐시에 넣지 않는다.
  * 대표 이미지는 이미지 저장소에 복사한다.
@@ -49,7 +50,7 @@ class ProductLookupService implements LookupProductUseCase {
 
     ProductLookupService(ProductSourcePort source, ShopImagePort shopImages, StoreImageUseCase storeImage,
             GetImageUrlQuery imageUrl, Clock clock,
-            @Value("${app.item-lookup.wait:15s}") Duration wait,
+            @Value("${app.item-lookup.wait:" + Policy.PRODUCT_LOOKUP_WAIT_SECONDS + "s}") Duration wait,
             @Value("${app.item-lookup.give-up:2m}") Duration giveUp) {
         this.source = source;
         this.shopImages = shopImages;
