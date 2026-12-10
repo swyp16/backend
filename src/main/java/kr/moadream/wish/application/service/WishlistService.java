@@ -4,6 +4,7 @@ import kr.moadream.common.NotFoundException;
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
 import kr.moadream.image.application.port.inbound.GetImageUrlQuery;
+import kr.moadream.member.application.port.inbound.GetMemberQuery;
 import kr.moadream.wish.application.port.inbound.WishItemCommand;
 import kr.moadream.wish.application.port.inbound.WishItemView;
 import kr.moadream.wish.application.port.inbound.WishlistUseCase;
@@ -19,10 +20,12 @@ class WishlistService implements WishlistUseCase {
 
     private final WishItemPort wishItems;
     private final GetImageUrlQuery getImageUrl;
+    private final GetMemberQuery getMember;
 
-    WishlistService(WishItemPort wishItems, GetImageUrlQuery getImageUrl) {
+    WishlistService(WishItemPort wishItems, GetImageUrlQuery getImageUrl, GetMemberQuery getMember) {
         this.wishItems = wishItems;
         this.getImageUrl = getImageUrl;
+        this.getMember = getMember;
     }
 
     @Override
@@ -34,6 +37,7 @@ class WishlistService implements WishlistUseCase {
     @Override
     @Transactional
     public WishItemView add(String memberId, WishItemCommand command) {
+        getMember.getMe(memberId); // 탈퇴한 회원이면 404 MEMBER_NOT_FOUND
         return view(save(WishItem.add(memberId, command.name(), command.price(), command.storeName(),
                 command.url(), command.imageKey())));
     }
@@ -41,6 +45,7 @@ class WishlistService implements WishlistUseCase {
     @Override
     @Transactional
     public WishItemView change(String memberId, String itemId, WishItemCommand command) {
+        getMember.getMe(memberId); // 탈퇴한 회원이면 404 MEMBER_NOT_FOUND
         WishItem item = findOwned(memberId, itemId);
         try {
             return view(save(item.change(command.name(), command.price(), command.url(), command.imageKey())));

@@ -5,6 +5,7 @@ import kr.moadream.common.paging.PageResponse;
 
 /**
  * 내 위시리스트 담기·수정·삭제·조회. 다른 회원의 상품이나 없는 상품은 {@link kr.moadream.common.NotFoundException}이다.
+ * 탈퇴한 회원은 담거나 고칠 수 없다(404 MEMBER_NOT_FOUND).
  */
 public interface WishlistUseCase {
 
