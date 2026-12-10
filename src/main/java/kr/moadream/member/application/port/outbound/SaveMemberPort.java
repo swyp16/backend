@@ -9,4 +9,7 @@ public interface SaveMemberPort {
     Member saveNew(Member member);
 
     void updateName(String id, MemberName name);
+
+    /** 탈퇴로 바뀐 값(이름, 이메일, 소셜 계정 연결, 탈퇴 시각)을 저장한다. */
+    void saveWithdrawal(Member member);
 }

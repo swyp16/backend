@@ -8,7 +8,8 @@ import org.springframework.data.jpa.repository.Lock;
 
 interface MemberJpaRepository extends JpaRepository<MemberJpaEntity, String> {
 
-    Optional<MemberJpaEntity> findByProviderAndProviderUserId(SocialProvider provider, String providerUserId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<MemberJpaEntity> findForUpdateByProviderAndProviderUserId(SocialProvider provider, String providerUserId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<MemberJpaEntity> findForUpdateById(String id);

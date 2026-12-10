@@ -43,4 +43,9 @@ class RefreshTokenPersistenceAdapter implements RefreshTokenPort {
     public void deleteExpired(String memberId, Instant now) {
         tokens.deleteAllInBatch(tokens.findByMemberIdAndExpiresAtBefore(memberId, now));
     }
+
+    @Override
+    public void deleteAllOfMember(String memberId) {
+        tokens.deleteAllInBatch(tokens.findByMemberId(memberId));
+    }
 }

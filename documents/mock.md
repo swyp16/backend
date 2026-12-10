@@ -18,6 +18,7 @@ docker compose --profile mock up --build
 - 로그인하지 않아도 모든 API를 부를 수 있다. 회원 정보가 필요한 API는 mock 회원(`Mock0Member1`, 김유나) 기준으로 응답한다.
 - 소셜 로그인 흐름(`/v1/auth/oauth2/**`)은 없다. 로그인 뒤 화면은 해당 API를 바로 불러 확인한다.
 - 연장(`POST /v1/auth/refresh`)과 로그아웃(`POST /v1/auth/logout`)은 아무것도 하지 않고 204를 돌려준다.
+- 탈퇴(`DELETE /v1/members/me`)는 아무것도 하지 않고 204를 돌려준다.
 - 요청 검증(`@Valid`)은 실제 서버와 같다. 형식이 틀리면 400이다.
 
 ## mock 컨트롤러 작성
