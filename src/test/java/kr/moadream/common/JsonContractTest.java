@@ -63,19 +63,24 @@ class JsonContractTest {
     @ValueSource(strings = {"\"2026-12-20T12:00:00\"", "1734663600", "1734663600.5", "\"1734663600\"", "\"\"",
         "[2026,12,20]"})
     void 요청의_시각은_오프셋이_있는_ISO_8601_문자열만_받는다(String closedAt) {
-        assertThatThrownBy(() -> mapper.readValue("{\"closedAt\":" + closedAt + "}", Sample.class))
-                .isInstanceOf(DatabindException.class);
+        assertRejected("{\"targetAmount\":0,\"closedAt\":" + closedAt + "}", "closedAt");
     }
 
     @Test
     void 요청의_시각이_null이면_null이다() {
-        assertThat(mapper.readValue("{\"closedAt\":null}", Sample.class).closedAt()).isNull();
+        assertThat(mapper.readValue("{\"targetAmount\":0,\"closedAt\":null}", Sample.class).closedAt()).isNull();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"\"입금 전\"", "0", "\"0\""})
     void 요청의_enum은_이름만_받는다(String status) {
-        assertThatThrownBy(() -> mapper.readValue("{\"status\":" + status + "}", Sample.class))
-                .isInstanceOf(DatabindException.class);
+        assertRejected("{\"targetAmount\":0,\"status\":" + status + "}", "status");
+    }
+
+    // 다른 필드 때문이 아니라 검사하려는 필드에서 실패했는지 본다.
+    private void assertRejected(String json, String field) {
+        assertThatThrownBy(() -> mapper.readValue(json, Sample.class))
+                .isInstanceOfSatisfying(DatabindException.class,
+                        e -> assertThat(e.getPath()).last().extracting(ref -> ref.getPropertyName()).isEqualTo(field));
     }
 }

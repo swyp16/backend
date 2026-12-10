@@ -4,12 +4,12 @@ import java.util.Arrays;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanInstantiationException;
-import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.RequestAttributes;
@@ -20,12 +20,15 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * 모든 오류를 ProblemDetail(application/problem+json)로 내리고, code 가 없으면 HTTP 상태 이름으로 채운다.
- * 비즈니스 오류는 ErrorResponseException 을 상속해 code 를 직접 넣는다.
+ * 비즈니스 오류는 ErrorResponseException 을 상속해 code 를 직접 넣는다. Spring 이 만든 400 의 detail 은 고정 문구다.
  */
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    /** Spring 이 만든 400(본문·파라미터·검증 오류)의 detail. 입력값과 내부 메시지를 되돌려주지 않는다. */
+    static final String BAD_REQUEST_DETAIL = "요청 값이 올바르지 않습니다.";
 
     // 핸들러 메서드 파라미터를 생성자로 바인딩하다 생성자가 값을 거절하면(예: PageQuery 범위 검사) 400 이다.
     // 그 밖의 생성 실패는 서버 버그라 500 이다. 입력값은 응답에 내리지 않는다.
@@ -39,7 +42,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             return handleUnexpected(ex, request);
         }
         log.debug("요청 파라미터 바인딩 거절: {}", ex.getBeanClass().getName());
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, BAD_REQUEST_DETAIL);
         return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
@@ -51,6 +54,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     // Spring 기본 오류(404, 405, 검증 실패 등)는 부모가 만든 본문에 code 를 채운다.
+    // 400 은 detail 도 고정 문구로 바꾼다. 우리가 던진 ErrorResponseException 은 자기 detail 을 그대로 둔다.
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
@@ -60,14 +64,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             HttpStatus status = HttpStatus.resolve(statusCode.value());
             problem.setProperty("code", status != null ? status.name() : String.valueOf(statusCode.value()));
         }
+        if (response != null && response.getBody() instanceof ProblemDetail problem
+                && statusCode.value() == HttpStatus.BAD_REQUEST.value() && !(ex instanceof ErrorResponseException)) {
+            problem.setDetail(BAD_REQUEST_DETAIL);
+        }
         return response;
-    }
-
-    // 쿼리·경로 파라미터 변환 실패(시각 형식, enum 이름 등). 기본 detail 은 입력값을 되돌려주므로 고정 문구로 바꾼다.
-    @Override
-    protected ResponseEntity<Object> handleTypeMismatch(
-            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(status, "요청 값의 형식이 올바르지 않습니다.");
-        return handleExceptionInternal(ex, body, headers, status, request);
     }
 }
