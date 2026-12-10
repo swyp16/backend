@@ -34,3 +34,4 @@
 | [0024](0024-product-image-copy-storage-key.md) | 불러온 상품 이미지는 이미지 저장소에 복사하고, DB에는 key를 둔다 | 확정 | 14-54 |
 | [0025](0025-member-auth-hexagonal.md) | 회원·인증은 헥사고날(포트·어댑터) 구조로 시작한다 | 확정 | 14-51 |
 | [0026](0026-sensitive-data-column-encryption.md) | 계좌번호·예금주는 컬럼 단위 AES-GCM으로 암호화하고, 키는 환경변수로 넣는다 | 확정 | 14-44 |
+| [0028](0028-list-offset-pagination.md) | 목록은 offset 페이지(page·size)와 공통 응답 PageResponse로 통일한다 | 확정 | 14-41 |

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -40,6 +41,11 @@ class ApiExceptionHandlerTest {
     @Test
     void 없는_경로도_ProblemDetail로_내린다() {
         assertProblem(mvc.get().uri("/test/none").exchange(), 404, "NOT_FOUND");
+    }
+
+    @Test
+    void 바인딩이_아닌_곳의_생성자_거절은_500이다() {
+        assertProblem(mvc.get().uri("/test/instantiate").exchange(), 500, "INTERNAL_SERVER_ERROR");
     }
 
     // 민감정보(14-44): 검증 실패나 읽지 못한 요청의 오류 응답에 입력값을 되돌려주지 않는다.
@@ -81,9 +87,21 @@ class ApiExceptionHandlerTest {
         void account(@Valid @RequestBody AccountRequest request) {
         }
 
+        @GetMapping("/test/instantiate")
+        void instantiate() {
+            BeanUtils.instantiateClass(Rejecting.class);
+        }
+
         @GetMapping("/test/unexpected")
         void unexpected() {
             throw new IllegalStateException("boom");
+        }
+    }
+
+    static class Rejecting {
+
+        Rejecting() {
+            throw new IllegalArgumentException("거절");
         }
     }
 
