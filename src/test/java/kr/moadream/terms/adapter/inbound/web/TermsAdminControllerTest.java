@@ -74,6 +74,13 @@ class TermsAdminControllerTest {
     }
 
     @Test
+    void 원문의_줄바꿈과_탭은_그대로_저장한다() {
+        assertThat(register("{\"type\":\"PRIVACY_POLICY\",\"content\":\"제1조\\r\\n\\t목적\\n제2조\",\"effectiveDate\":\"2026-12-20\"}"))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(jdbc.queryForObject("SELECT content FROM terms", String.class)).isEqualTo("제1조\r\n\t목적\n제2조");
+    }
+
+    @Test
     void 잘못된_요청은_400이고_저장하지_않는다() {
         String tooLong = "가".repeat(RegisterTermsUseCase.CONTENT_MAX_LENGTH + 1);
         for (String body : List.of(
@@ -85,6 +92,8 @@ class TermsAdminControllerTest {
                 "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"" + tooLong + "\",\"effectiveDate\":\"2026-12-20\"}",
                 "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"a\\u0000b\",\"effectiveDate\":\"2026-12-20\"}",
                 "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"a\\u001bb\",\"effectiveDate\":\"2026-12-20\"}",
+                "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"a\\u0085b\",\"effectiveDate\":\"2026-12-20\"}",
+                "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"a\\u009fb\",\"effectiveDate\":\"2026-12-20\"}",
                 "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"본문\",\"effectiveDate\":\"+999999999-12-31\"}",
                 "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"본문\",\"effectiveDate\":\"-4714-01-01\"}",
                 "{\"type\":\"TERMS_OF_SERVICE\",\"content\":\"본문\",\"effectiveDate\":\"+10000-01-01\"}",

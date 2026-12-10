@@ -55,6 +55,11 @@ class AuthService implements SocialLoginUseCase, SignupUseCase, SessionUseCase {
 
     @Override
     public TokenPair signup(SocialProfile profile, String name) {
+        // 다른 창에서 먼저 가입을 끝냈으면 그 회원으로 로그인시키고, 이번 제출의 동의는 남기지 않는다.
+        Optional<String> joined = joinMember.findMemberId(profile.provider(), profile.providerUserId());
+        if (joined.isPresent()) {
+            return startSession(joined.get());
+        }
         Instant agreedAt = Instant.now(clock);
         String memberId = joinMember.join(profile.provider(), profile.providerUserId(), profile.email(), name,
                 agreedAt);
