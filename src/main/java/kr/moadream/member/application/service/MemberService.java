@@ -32,6 +32,7 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
     }
 
     @Override
+    @Transactional
     public Optional<String> findMemberId(String provider, String providerUserId) {
         return loadMember.findBySocialAccount(SocialProvider.valueOf(provider), providerUserId)
                 .filter(member -> !member.isWithdrawn())

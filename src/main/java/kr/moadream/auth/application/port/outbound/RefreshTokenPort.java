@@ -16,6 +16,8 @@ public interface RefreshTokenPort {
 
     void deleteExpired(String memberId, Instant now);
 
+    void deleteAllOfMember(String memberId);
+
     record Owner(String memberId, String familyId) {
     }
 }

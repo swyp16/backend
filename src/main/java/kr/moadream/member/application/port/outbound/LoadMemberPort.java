@@ -8,6 +8,7 @@ public interface LoadMemberPort {
 
     Optional<Member> findById(String id);
 
+    /** 트랜잭션 끝까지 행을 잠근다. 탈퇴가 진행 중이면 끝날 때까지 기다린다. */
     Optional<Member> findBySocialAccount(SocialProvider provider, String providerUserId);
 
     /** 트랜잭션 끝까지 행을 잠근다. */

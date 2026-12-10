@@ -123,7 +123,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 - **날짜 계산:** 마감일처럼 날짜를 다룰 때는 `CommonConfig.KST`(Asia/Seoul)로 계산한다. 마감일이 12/20이면 마감 시각은 12/21 00:00 KST이고, 그 시각부터 마감이다.
 - **금액:** 원 단위 정수다. Java `long`, DB `BIGINT`, JSON 숫자. 금액 필드 이름은 `...Amount` 또는 `...Price`로 끝낸다.
 - **enum:** `@Enumerated(EnumType.STRING)`으로 저장하고 컬럼은 `VARCHAR`다. 순서값이나 PostgreSQL enum 타입은 쓰지 않는다.
-- **삭제:** 기본은 물리 삭제다. 참여 내역과 입금 상태 이력은 지우지 않는다. 회원 탈퇴 시 개인정보(이름, 계좌번호) 처리는 회원 기능 담당자가 정한다.
+- **삭제:** 기본은 물리 삭제다. 참여 내역과 입금 상태 이력은 지우지 않는다. 회원 탈퇴는 `WithdrawMemberUseCase`로 하고, 탈퇴 때 지울 데이터는 `MemberWithdrawnEvent`를 받아 지운다([ADR 0031](adr/0031-member-withdrawal.md)).
 
 ## 민감정보
 

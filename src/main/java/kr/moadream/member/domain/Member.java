@@ -7,6 +7,8 @@ import java.time.Instant;
  */
 public class Member {
 
+    public static final MemberName WITHDRAWN_NAME = new MemberName("탈퇴한 사용자");
+
     private final String id;
     private final SocialProvider provider;
     private final String providerUserId;
@@ -35,6 +37,11 @@ public class Member {
     public static Member restore(String id, SocialProvider provider, String providerUserId, String email,
             MemberName name, Instant termsAgreedAt, Instant withdrawnAt) {
         return new Member(id, provider, providerUserId, email, name, termsAgreedAt, withdrawnAt);
+    }
+
+    /** 탈퇴한 회원. 이름은 '탈퇴한 사용자'가 되고, 이메일과 소셜 계정 연결이 지워진다. */
+    public Member withdraw(Instant now) {
+        return new Member(id, provider, null, null, WITHDRAWN_NAME, termsAgreedAt, now);
     }
 
     public boolean isWithdrawn() {

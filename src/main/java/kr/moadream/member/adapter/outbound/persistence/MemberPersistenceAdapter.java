@@ -24,7 +24,7 @@ class MemberPersistenceAdapter implements LoadMemberPort, SaveMemberPort {
 
     @Override
     public Optional<Member> findBySocialAccount(SocialProvider provider, String providerUserId) {
-        return members.findByProviderAndProviderUserId(provider, providerUserId).map(MemberJpaEntity::toDomain);
+        return members.findForUpdateByProviderAndProviderUserId(provider, providerUserId).map(MemberJpaEntity::toDomain);
     }
 
     @Override
@@ -40,5 +40,10 @@ class MemberPersistenceAdapter implements LoadMemberPort, SaveMemberPort {
     @Override
     public void updateName(String id, MemberName name) {
         members.findById(id).orElseThrow().rename(name);
+    }
+
+    @Override
+    public void saveWithdrawal(Member member) {
+        members.findById(member.id()).orElseThrow().withdraw(member);
     }
 }

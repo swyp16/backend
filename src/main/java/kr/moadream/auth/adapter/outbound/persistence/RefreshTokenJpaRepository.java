@@ -15,6 +15,8 @@ interface RefreshTokenJpaRepository extends JpaRepository<RefreshTokenJpaEntity,
 
     List<RefreshTokenJpaEntity> findByMemberIdAndExpiresAtBefore(String memberId, Instant time);
 
+    List<RefreshTokenJpaEntity> findByMemberId(String memberId);
+
     interface OwnerView {
 
         String getMemberId();

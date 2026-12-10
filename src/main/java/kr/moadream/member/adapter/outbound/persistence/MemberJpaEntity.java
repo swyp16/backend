@@ -51,6 +51,13 @@ class MemberJpaEntity extends BaseEntity {
         this.name = name.value();
     }
 
+    void withdraw(Member member) {
+        this.providerUserId = member.providerUserId();
+        this.email = member.email();
+        this.name = member.name().value();
+        this.withdrawnAt = member.withdrawnAt();
+    }
+
     Member toDomain() {
         return Member.restore(getId(), provider, providerUserId, email, new MemberName(name), termsAgreedAt,
                 withdrawnAt);
