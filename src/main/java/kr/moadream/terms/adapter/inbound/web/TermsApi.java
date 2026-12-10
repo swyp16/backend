@@ -17,7 +17,7 @@ interface TermsApi {
     List<TermsResponse> getAll();
 
     @Operation(summary = "약관 하나 조회", description = "type으로 약관 하나의 지금 버전을 조회한다. 로그인 없이 볼 수 있다. "
-            + "없는 type이면 404 TERMS_NOT_FOUND다.")
+            + "없는 type이거나 그 종류의 지금 버전이 없으면 404 TERMS_NOT_FOUND다.")
     @GetMapping("/{type}")
     TermsResponse get(@PathVariable String type);
 }

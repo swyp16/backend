@@ -12,7 +12,7 @@ import kr.moadream.terms.domain.TermsType;
 record TermsAdminRequest(
         @NotNull TermsType type,
         @NotBlank @Size(max = RegisterTermsUseCase.CONTENT_MAX_LENGTH)
-        @Pattern(regexp = "[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]*", message = "줄바꿈·탭 밖의 제어문자는 쓸 수 없습니다.")
+        @Pattern(regexp = "[\\n\\r\\t\\P{Cc}]*", message = "줄바꿈·탭 밖의 제어문자는 쓸 수 없습니다.")
         String content,
         @NotNull LocalDate effectiveDate) {
 

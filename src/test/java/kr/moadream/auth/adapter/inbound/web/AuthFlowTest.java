@@ -196,6 +196,47 @@ class AuthFlowTest {
     }
 
     @Test
+    void 이미_가입한_계정으로_다시_가입하면_기존_회원으로_로그인하고_동의를_다시_남기지_않는다() {
+        Started first = startLogin("kakao", "/");
+        callback(first, "kakao", kakaoUser(7L, "유나"));
+        Started second = startLogin("kakao", "/");
+        callback(second, "kakao", kakaoUser(7L, "유나"));
+        assertThat(signup(first.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatusOk();
+        CLOCK.now = CLOCK.now.plusSeconds(60);
+
+        MvcTestResult again = signup(second.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}");
+
+        assertThat(again).hasStatusOk();
+        assertThat(again.getResponse().getCookie(AuthCookies.ACCESS)).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT terms_id FROM member_terms_agreements ORDER BY terms_id", String.class))
+                .containsExactly("PrivacyCons1", "TermsOfServ2");
+    }
+
+    @Test
+    void 가입_사이에_약관_새_버전이_생겨도_이미_가입한_회원에게_동의를_남기지_않는다() {
+        Started first = startLogin("kakao", "/");
+        callback(first, "kakao", kakaoUser(7L, "유나"));
+        Started second = startLogin("kakao", "/");
+        callback(second, "kakao", kakaoUser(7L, "유나"));
+        assertThat(signup(first.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatusOk();
+        jdbc.update("UPDATE terms SET active = false WHERE id = 'TermsOfServ2'");
+        jdbc.update("INSERT INTO terms VALUES ('TermsOfServ3', 'TERMS_OF_SERVICE', 3, '이용약관 3', '2027-01-01', true, now(), now())");
+        CLOCK.now = CLOCK.now.plusSeconds(60);
+
+        assertThat(signup(second.session(), "{\"name\":\"유나\",\"termsAgreed\":true,\"privacyAgreed\":true}"))
+                .hasStatusOk();
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT terms_id FROM member_terms_agreements ORDER BY terms_id", String.class))
+                .containsExactly("PrivacyCons1", "TermsOfServ2");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM member_terms_agreements a JOIN members m "
+                + "ON m.id = a.member_id WHERE a.agreed_at <> m.terms_agreed_at", Long.class)).isZero();
+    }
+
+    @Test
     void 동의받을_약관이_등록되지_않았으면_회원을_만들지_않는다() {
         jdbc.update("UPDATE terms SET active = false WHERE type = 'PRIVACY_CONSENT'");
         Started login = startLogin("kakao", "/");
