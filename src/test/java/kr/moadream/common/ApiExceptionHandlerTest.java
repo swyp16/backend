@@ -26,6 +26,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @AutoConfigureMockMvc(addFilters = false)
@@ -47,6 +49,19 @@ class ApiExceptionHandlerTest {
     @Test
     void 처리하지_못한_예외는_500_ProblemDetail로_내린다() {
         assertProblem(mvc.get().uri("/test/unexpected").exchange(), 500, "INTERNAL_SERVER_ERROR");
+    }
+
+    @Test
+    void 읽지_못한_multipart는_400이다() {
+        MvcTestResult result = mvc.get().uri("/test/multipart").exchange();
+
+        assertProblem(result, 400, "BAD_REQUEST");
+        assertThat(result).bodyJson().extractingPath("$.detail").isEqualTo(ApiExceptionHandler.BAD_REQUEST_DETAIL);
+    }
+
+    @Test
+    void multipart_한도_초과는_413이다() {
+        assertProblem(mvc.get().uri("/test/too-large").exchange(), 413, "CONTENT_TOO_LARGE");
     }
 
     @Test
@@ -142,6 +157,16 @@ class ApiExceptionHandlerTest {
         @GetMapping("/test/unexpected")
         void unexpected() {
             throw new IllegalStateException("boom");
+        }
+
+        @GetMapping("/test/multipart")
+        void multipart() {
+            throw new MultipartException("boundary 없음");
+        }
+
+        @GetMapping("/test/too-large")
+        void tooLarge() {
+            throw new MaxUploadSizeExceededException(5 * 1024 * 1024);
         }
     }
 

@@ -2,6 +2,7 @@ package kr.moadream.image.adapter.outbound.local;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.image.application.port.inbound.StoreImageUseCase;
@@ -48,6 +49,23 @@ class ImageServingTest {
                 .hasContentType(MediaType.IMAGE_PNG)
                 .hasHeader("Cache-Control", "max-age=31536000, public, immutable");
         assertThat(result.getResponse().getContentAsByteArray()).isEqualTo(bytes);
+    }
+
+    @Test
+    void 이미지_머리표를_붙인_HTML도_이미지로_내려준다() throws Exception {
+        byte[] html = "<html><script>alert(1)</script></html>".getBytes(StandardCharsets.US_ASCII);
+        byte[] bytes = new byte[html.length + 5];
+        bytes[0] = (byte) 0xFF;
+        bytes[1] = (byte) 0xD8;
+        bytes[2] = (byte) 0xFF;
+        System.arraycopy(html, 0, bytes, 3, html.length);
+        bytes[bytes.length - 2] = (byte) 0xFF;
+        bytes[bytes.length - 1] = (byte) 0xD9;
+        String key = storeImage.store("products", "image/jpeg", bytes);
+
+        assertThat(mvc.get().uri("/images/" + key).exchange()).hasStatusOk()
+                .hasContentType(MediaType.IMAGE_JPEG)
+                .hasHeader("X-Content-Type-Options", "nosniff");
     }
 
     @Test

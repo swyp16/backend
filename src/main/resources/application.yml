@@ -11,6 +11,10 @@ spring:
         write-enums-using-to-string: false
         read-enums-using-to-string: false
         fail-on-numbers-for-enums: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   jpa:
     open-in-view: false
     hibernate:
@@ -48,6 +52,8 @@ server:
     enabled: true
   forward-headers-strategy: native
   tomcat:
+    max-swallow-size: 20MB
+    max-part-header-size: 2KB
     remoteip:
       host-header: ""
       port-header: ""

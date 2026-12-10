@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HexFormat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -119,6 +120,40 @@ class ImageFileTest {
         System.arraycopy(HEAD, 0, r, 0, HEAD.length);
         System.arraycopy(IEND, 0, r, length - IEND.length, IEND.length);
         return r;
+    }
+
+    @Test
+    void 내용으로_형식을_정한다() {
+        assertThat(ImageFile.fromContent(JPEG).contentType()).isEqualTo("image/jpeg");
+        assertThat(ImageFile.fromContent(PNG).contentType()).isEqualTo("image/png");
+        assertThat(ImageFile.fromContent(GIF87).contentType()).isEqualTo("image/gif");
+        assertThat(ImageFile.fromContent(GIF89).contentType()).isEqualTo("image/gif");
+        assertThat(ImageFile.fromContent(WEBP).contentType()).isEqualTo("image/webp");
+        assertThat(ImageFile.fromContent(webp("VP8X", 0)).contentType()).isEqualTo("image/webp");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+        "3c703e746578743c2f703e", // <p>text</p>
+        "89504e47", // png 앞부분만
+        "ffd8", // jpeg 앞부분만
+        "474946383861010203040506073b", // GIF88a
+        "524946462400000041564920", // RIFF 지만 WEBP 가 아님
+        "52494646"})
+    void 형식을_정할_수_없는_내용은_거절한다(String hex) {
+        byte[] content = hex == null ? null : HexFormat.of().parseHex(hex);
+
+        assertThatThrownBy(() -> ImageFile.fromContent(content)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void 내용으로_정해도_구조와_크기가_맞아야_한다() {
+        assertThatThrownBy(() -> ImageFile.fromContent(cut(PNG, 12))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ImageFile.fromContent(cut(JPEG, 2))).isInstanceOf(IllegalArgumentException.class);
+        assertThatCode(() -> ImageFile.fromContent(sizedPng(ImageFile.MAX_BYTES))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> ImageFile.fromContent(sizedPng(ImageFile.MAX_BYTES + 1)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -1,11 +1,13 @@
 package kr.moadream.image.adapter.outbound.local;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
+import kr.moadream.image.application.port.inbound.ImageStorageFullException;
 import kr.moadream.image.domain.ImageFile;
 import kr.moadream.image.domain.ImageKey;
 import org.junit.jupiter.api.Test;
@@ -20,14 +22,14 @@ class LocalImageStorageAdapterTest {
     void 없는_폴더는_생성자가_만든다() {
         Path root = dir.resolve("not/yet");
 
-        new LocalImageStorageAdapter(root, "https://api.test/images");
+        new LocalImageStorageAdapter(root, "https://api.test/images", 0);
 
         assertThat(root).isDirectory();
     }
 
     @Test
     void 같은_key면_덮어쓰고_임시_파일을_남기지_않는다() throws IOException {
-        LocalImageStorageAdapter adapter = new LocalImageStorageAdapter(dir, "https://api.test/images");
+        LocalImageStorageAdapter adapter = new LocalImageStorageAdapter(dir, "https://api.test/images", 0);
         ImageKey key = new ImageKey("products/a.png");
 
         byte[] first = png(1);
@@ -42,8 +44,20 @@ class LocalImageStorageAdapterTest {
     }
 
     @Test
+    void 남은_공간이_기준보다_적으면_저장하지_않는다() {
+        LocalImageStorageAdapter adapter = new LocalImageStorageAdapter(dir, "https://api.test/images", Long.MAX_VALUE);
+
+        assertThatThrownBy(() -> adapter.put(new ImageKey("products/a.png"), new ImageFile("image/png", png(1))))
+                .isInstanceOfSatisfying(ImageStorageFullException.class, e -> {
+                    assertThat(e.getStatusCode().value()).isEqualTo(503);
+                    assertThat(e.getBody().getProperties()).containsEntry("code", "IMAGE_STORAGE_FULL");
+                });
+        assertThat(dir.resolve("products/a.png")).doesNotExist();
+    }
+
+    @Test
     void 주소는_base_url_뒤에_key를_붙인다() {
-        LocalImageStorageAdapter adapter = new LocalImageStorageAdapter(dir, "https://api.test/images/");
+        LocalImageStorageAdapter adapter = new LocalImageStorageAdapter(dir, "https://api.test/images/", 0);
 
         assertThat(adapter.url(new ImageKey("products/a.jpg"))).isEqualTo("https://api.test/images/products/a.jpg");
     }
