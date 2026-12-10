@@ -16,7 +16,7 @@
 | [0006](0006-ci-enforced-code-rules.md) | 기계로 판정할 수 있는 규칙은 CI가 막는다 | 확정 | 14-37 |
 | [0007](0007-coderabbit-pr-review.md) | PR 1차 리뷰는 CodeRabbit | 확정 | 14-37 |
 | [0008](0008-mock-controller-profile.md) | mock은 같은 인터페이스를 구현하는 컨트롤러를 프로필로 바꾼다 | 확정 | 14-37 |
-| [0009](0009-api-response-format.md) | 성공은 DTO 그대로, 오류는 ProblemDetail + code | 확정 | 14-37 |
+| [0009](0009-api-response-format.md) | 성공은 DTO 그대로, 오류는 ProblemDetail + code | 확정 (목록은 0028) | 14-37 |
 | [0010](0010-nanoid-12-entity-id.md) | 엔티티 ID는 NanoID 12자 | 확정 | 14-38 |
 | [0011](0011-time-handling.md) | 시각은 TIMESTAMPTZ·Instant·UTC(마이크로초), 현재 시각은 Clock 빈으로 | 확정 | 14-38 |
 | [0012](0012-money-as-long.md) | 금액은 원 단위 정수(long) | 확정 | 14-38 |

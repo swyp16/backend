@@ -11,8 +11,10 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
@@ -27,15 +29,16 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     // 핸들러 메서드 파라미터를 생성자로 바인딩하다 생성자가 값을 거절하면(예: PageQuery 범위 검사) 400 이다.
     // 그 밖의 생성 실패는 서버 버그라 500 이다. 입력값은 응답에 내리지 않는다.
     @ExceptionHandler(BeanInstantiationException.class)
-    ResponseEntity<Object> handleRejectedBinding(
-            BeanInstantiationException ex, HandlerMethod handler, WebRequest request) {
-        boolean bindingParameter = handler != null && Arrays.stream(handler.getMethodParameters())
-                .anyMatch(parameter -> parameter.getParameterType().equals(ex.getBeanClass()));
+    ResponseEntity<Object> handleRejectedBinding(BeanInstantiationException ex, WebRequest request) {
+        boolean bindingParameter = request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
+                RequestAttributes.SCOPE_REQUEST) instanceof HandlerMethod handler
+                && Arrays.stream(handler.getMethodParameters())
+                        .anyMatch(parameter -> parameter.getParameterType().equals(ex.getBeanClass()));
         if (!bindingParameter || !(ex.getCause() instanceof IllegalArgumentException)) {
             return handleUnexpected(ex, request);
         }
         log.debug("요청 파라미터 바인딩 거절: {}", ex.getBeanClass().getName());
-        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 파라미터가 올바르지 않습니다.");
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다.");
         return handleExceptionInternal(ex, body, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 

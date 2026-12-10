@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Pattern;
+import kr.moadream.common.paging.PageQuery;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.BeanInstantiationException;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -12,6 +14,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.ErrorResponseException;
@@ -19,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(controllers = ApiExceptionHandlerTest.ThrowingController.class)
@@ -27,6 +32,9 @@ class ApiExceptionHandlerTest {
 
     @Autowired
     MockMvcTester mvc;
+
+    @Autowired
+    HandlerExceptionResolver handlerExceptionResolver;
 
     @Test
     void 비즈니스_오류는_직접_넣은_code를_내린다() {
@@ -46,6 +54,19 @@ class ApiExceptionHandlerTest {
     @Test
     void 바인딩이_아닌_곳의_생성자_거절은_500이다() {
         assertProblem(mvc.get().uri("/test/instantiate").exchange(), 500, "INTERNAL_SERVER_ERROR");
+    }
+
+    @Test
+    void 핸들러가_정해지기_전의_생성자_거절도_500_ProblemDetail이다() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        BeanInstantiationException ex = new BeanInstantiationException(
+                PageQuery.class, "거절", new IllegalArgumentException("거절"));
+
+        assertThat(handlerExceptionResolver.resolveException(
+                new MockHttpServletRequest("GET", "/test/items"), response, null, ex)).isNotNull();
+        assertThat(response.getStatus()).isEqualTo(500);
+        assertThat(response.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat(response.getContentAsString()).contains("\"code\":\"INTERNAL_SERVER_ERROR\"");
     }
 
     // 민감정보(14-44): 검증 실패나 읽지 못한 요청의 오류 응답에 입력값을 되돌려주지 않는다.

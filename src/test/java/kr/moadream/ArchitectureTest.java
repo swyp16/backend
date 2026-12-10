@@ -93,6 +93,7 @@ class ArchitectureTest {
             .because("트랜잭션은 서비스가 연다")
             .allowEmptyShould(true);
 
+    // 범위 검사는 PageQuery 생성자가 한다. @Valid·@Min·@Max 는 Swagger 스키마와 문서의 계약을 한곳에 두려고 남긴다.
     @ArchTest
     static final ArchRule 목록_API는_PageQuery로_받고_PageResponse로_내린다 = methods()
             .that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Api")
