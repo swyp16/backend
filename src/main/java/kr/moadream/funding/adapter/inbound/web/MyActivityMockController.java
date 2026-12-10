@@ -63,6 +63,8 @@ class MyActivityMockController implements MyActivityApi {
     @Override
     public PageResponse<ReceivedGiftResponse> listReceived(String memberId, PageQuery query) {
         return page(query, List.of(
+                new ReceivedGiftResponse("Mock0Fund003", Instant.parse("2026-12-06T03:00:00Z"),
+                        "노이즈캔슬링 무선 헤드폰", null, 1, 7),
                 new ReceivedGiftResponse("Mock0Fund010", Instant.parse("2026-11-22T03:00:00Z"),
                         "35mm 자동 필름 카메라", IMAGE_BASE + "mock-fund-010.jpg", 2, 10),
                 new ReceivedGiftResponse("Mock0Fund011", Instant.parse("2026-10-03T03:00:00Z"),
