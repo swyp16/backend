@@ -82,6 +82,8 @@ class MemberControllerTest {
             "{\"name\": \"a\\u0000b\"}", "{\"name\": \"\\ud800\"}", "{\"name\": \"유\\ud800나\"}",
             "{\"name\": \"\\u3164\"}", "{\"name\": \"\\u00a0\"}", "{\"name\": \"\\u200b\"}",
             "{\"name\": \"\\ufeff\"}", "{\"name\": \"\\u2800\"}", "{\"name\": \"유\\u202e나\"}",
+            "{\"name\": \"유\\u2028나\"}", "{\"name\": \"유\\u2029나\"}", "{\"name\": \"유\\u2067나\"}",
+            "{\"name\": \"\\u2028\"}", "{\"name\": \"\\u115f\"}", "{\"name\": \"\\u1160\"}", "{\"name\": \"\\uffa0\"}",
             "{\"name\": \"유\\n나\"}", "{\"name\": \"유\\u0007나\"}"})
     void 이름이_비거나_쓸_수_없는_글자가_있으면_400이고_바꾸지_않는다(String body) throws Exception {
         mvc.perform(rename(memberId, body))

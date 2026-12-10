@@ -15,7 +15,7 @@ public record MemberName(String value) {
     }
 
     /**
-     * 새로 받는 이름. 생성자 규칙에 더해 제어문자, 서로게이트, 글자 방향 제어문자를 받지 않고,
+     * 새로 받는 이름. 생성자 규칙에 더해 제어문자, 서로게이트, 줄·문단 구분 문자, 글자 방향 제어문자를 받지 않고,
      * 눈에 보이는 글자가 하나는 있어야 한다. 이미 저장된 이름은 생성자로 읽는다.
      */
     public static MemberName of(String value) {
@@ -30,6 +30,7 @@ public record MemberName(String value) {
     private static boolean isForbidden(int c) {
         int type = Character.getType(c);
         return type == Character.CONTROL || type == Character.SURROGATE
+                || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR
                 || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
     }
 
