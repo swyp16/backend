@@ -1,0 +1,82 @@
+package kr.moadream.wish.application.service;
+
+import kr.moadream.common.NotFoundException;
+import kr.moadream.common.paging.PageQuery;
+import kr.moadream.common.paging.PageResponse;
+import kr.moadream.image.application.port.inbound.GetImageUrlQuery;
+import kr.moadream.wish.application.port.inbound.WishItemCommand;
+import kr.moadream.wish.application.port.inbound.WishItemView;
+import kr.moadream.wish.application.port.inbound.WishlistUseCase;
+import kr.moadream.wish.application.port.outbound.WishItemPort;
+import kr.moadream.wish.domain.WishItem;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+class WishlistService implements WishlistUseCase {
+
+    private final WishItemPort wishItems;
+    private final GetImageUrlQuery getImageUrl;
+
+    WishlistService(WishItemPort wishItems, GetImageUrlQuery getImageUrl) {
+        this.wishItems = wishItems;
+        this.getImageUrl = getImageUrl;
+    }
+
+    @Override
+    public PageResponse<WishItemView> list(String memberId, PageQuery query) {
+        return PageResponse.of(wishItems.findPageByMemberId(memberId, query).stream().map(this::view).toList(), query,
+                wishItems.countByMemberId(memberId));
+    }
+
+    @Override
+    @Transactional
+    public WishItemView add(String memberId, WishItemCommand command) {
+        return view(save(WishItem.add(memberId, command.name(), command.price(), command.storeName(),
+                command.url(), command.imageKey())));
+    }
+
+    @Override
+    @Transactional
+    public WishItemView change(String memberId, String itemId, WishItemCommand command) {
+        WishItem item = findOwned(memberId, itemId);
+        try {
+            return view(save(item.change(command.name(), command.price(), command.url(), command.imageKey())));
+        } catch (OptimisticLockingFailureException e) {
+            throw new NotFoundException(); // 읽은 뒤 다른 요청이 지웠다
+        }
+    }
+
+    @Override
+    @Transactional
+    public void remove(String memberId, String itemId) {
+        String id = findOwned(memberId, itemId).id();
+        try {
+            wishItems.deleteById(id);
+        } catch (OptimisticLockingFailureException e) {
+            throw new NotFoundException(); // 읽은 뒤 다른 요청이 지웠다
+        }
+    }
+
+    /** 잘못된 key 가 저장되면 그 회원의 목록 조회가 모두 실패하므로 저장 전에 형식을 본다. */
+    private WishItem save(WishItem item) {
+        if (item.imageKey() != null && !item.imageKey().matches(GetImageUrlQuery.KEY_REGEX)) {
+            throw new IllegalArgumentException("쓸 수 없는 이미지 key: " + item.imageKey());
+        }
+        return wishItems.save(item);
+    }
+
+    private WishItem findOwned(String memberId, String itemId) {
+        return wishItems.findById(itemId)
+                .filter(item -> item.isOwnedBy(memberId))
+                .orElseThrow(NotFoundException::new);
+    }
+
+    private WishItemView view(WishItem item) {
+        String imageUrl = item.imageKey() == null ? null : getImageUrl.url(item.imageKey());
+        return new WishItemView(item.id(), item.name(), item.price(), item.storeName(), item.url(), item.imageKey(),
+                imageUrl, item.createdAt());
+    }
+}

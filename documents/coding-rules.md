@@ -6,7 +6,7 @@
 - 경로는 `/v1/<도메인>/<리소스>`다. 메서드는 GET, POST, DELETE를 쓰고, 필요할 때만 PUT, PATCH를 쓴다.
 - 요청·응답 DTO는 record이고 이름은 `*Request`, `*Response`다. 엔티티를 받지 않는다.
 - 요청한 회원의 ID는 `*Api` 인터페이스 메서드에 `@LoginMemberId String memberId` 파라미터를 두어 받는다.
-- `member`, `auth`, `product`, `image`, `terms`는 헥사고날 구조다([ADR 0025](adr/0025-member-auth-hexagonal.md)). `domain`(순수 Java, 예외는 `kr.moadream.common.Policy` 하나) · `application`(`port.inbound`, `port.outbound`, `service`) · `adapter`(`inbound.web`, `outbound.persistence` 등)로 나누고, 다른 도메인은 그 도메인의 `application.port.inbound`로만 부른다. JPA 엔티티는 `adapter.outbound.persistence`의 `*JpaEntity`다.
+- `member`, `auth`, `product`, `image`, `terms`, `wish`는 헥사고날 구조다([ADR 0025](adr/0025-member-auth-hexagonal.md)). `domain`(순수 Java, 예외는 `kr.moadream.common.Policy` 하나) · `application`(`port.inbound`, `port.outbound`, `service`) · `adapter`(`inbound.web`, `outbound.persistence` 등)로 나누고, 다른 도메인은 그 도메인의 `application.port.inbound`로만 부른다. JPA 엔티티는 `adapter.outbound.persistence`의 `*JpaEntity`다.
 
 ## 응답 형식
 
@@ -42,6 +42,7 @@ public class FundingClosedException extends ErrorResponseException {
 | 날짜 | 날짜만 필요하면 `LocalDate`, `yyyy-MM-dd` 문자열이다. KST 기준 날짜다. | `"2026-12-20"` |
 | enum | 상수 이름(`name()`) 문자열이다. 요청도 이름만 받고, 순서값(숫자)은 400이다. 화면 문구는 프론트가 이름에 맞춰 붙인다. | `"WAITING"` |
 | 금액 | 원 단위 정수, JSON 숫자다(`long`). 문자열이나 소수로 내리지 않는다. | `"targetAmount": 300000` |
+| 정수 요청 | 정수 필드에 소수를 보내면 400이다(`1.9`, `1e3` 모두, [ADR 0036](adr/0036-reject-float-for-integer-fields.md)). | |
 | 모르는 요청 필드 | 무시한다. 거부해야 하는 API만 따로 설정한다. | |
 
 - 전역 Jackson 설정을 바꾸거나 DTO·enum에서 위 규칙을 덮어쓰는 애노테이션을 쓰려면 ADR을 먼저 쓴다. 대상: `@JsonFormat`, `@DateTimeFormat`, `@JsonInclude`, `@JsonNaming`, 필드의 `@JsonProperty`, enum 상수의 `@JsonProperty`, enum의 `@JsonValue`·`@JsonCreator`, 직접 만든 `ValueSerializer`·`ValueDeserializer`.
@@ -155,6 +156,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. mock 서버의 동작�
 | `faqs` | `faq` | 14-105 |
 | `terms` | `terms` | 14-43 |
 | `member_terms_agreements` | `terms` | 14-43 |
+| wish_items | wish | 강민철 |
 
 백오피스 FAQ 관리(14-107)는 백엔드 FAQ 관리자 API를 호출한다.
 

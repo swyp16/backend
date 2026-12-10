@@ -11,6 +11,8 @@ spring:
         write-enums-using-to-string: false
         read-enums-using-to-string: false
         fail-on-numbers-for-enums: true
+    deserialization:
+      accept-float-as-int: false
   servlet:
     multipart:
       max-file-size: 5MB
