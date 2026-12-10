@@ -11,6 +11,7 @@ import java.util.Map;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.common.NotFoundException;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
+import kr.moadream.member.application.port.inbound.WithdrawMemberUseCase;
 import kr.moadream.wish.application.port.inbound.WishItemCommand;
 import kr.moadream.wish.application.port.inbound.WishItemView;
 import kr.moadream.wish.application.port.inbound.WishlistUseCase;
@@ -52,6 +53,9 @@ class WishlistFlowTest {
     JoinMemberUseCase joinMember;
 
     @Autowired
+    WithdrawMemberUseCase withdrawMember;
+
+    @Autowired
     JdbcTemplate jdbc;
 
     @MockitoSpyBean
@@ -90,6 +94,24 @@ class WishlistFlowTest {
                 .hasStatusOk()
                 .bodyJson().extractingPath("$.storeName").isEqualTo("사운드랩");
         assertThat(row(id)).containsEntry("name", "새 헤드폰").containsEntry("store_name", "사운드랩");
+    }
+
+    @Test
+    void 탈퇴한_회원은_담거나_고칠_수_없다() {
+        String id = wishlist.add(member, new WishItemCommand("헤드폰", 1_000L, null, null, null)).id();
+        withdrawMember.withdraw(member);
+        login(member);
+
+        assertThat(mvc.post().uri("/v1/wish/items").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"머플러\",\"price\":2000}"))
+                .hasStatus(404)
+                .bodyJson().extractingPath("$.code").isEqualTo("MEMBER_NOT_FOUND");
+        assertThat(mvc.put().uri("/v1/wish/items/" + id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"바꿈\",\"price\":2000}"))
+                .hasStatus(404)
+                .bodyJson().extractingPath("$.code").isEqualTo("MEMBER_NOT_FOUND");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wish_items", Integer.class)).isEqualTo(1);
+        assertThat(row(id)).containsEntry("name", "헤드폰").containsEntry("price", 1_000L);
     }
 
     @Test

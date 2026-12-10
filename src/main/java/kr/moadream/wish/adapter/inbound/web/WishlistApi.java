@@ -31,7 +31,8 @@ public interface WishlistApi {
             description = "상품을 위시리스트에 담는다(B02-1, B02-2, B02-3). 상품명 1~100자, 가격 1원~10억 원은 필수다. "
                     + "매장 이름(50자 이하), 상품 링크(호스트가 있고 userinfo 가 없는 http·https, 2048자 이하), 사진은 선택이고 "
                     + "비우거나 빈 문자열로 보낸다. "
-                    + "사진은 상품 정보 불러오기나 사진 올리기에서 받은 imageKey 를 보낸다.")
+                    + "사진은 상품 정보 불러오기나 사진 올리기에서 받은 imageKey 를 보낸다. "
+                    + "탈퇴한 회원이면 404 MEMBER_NOT_FOUND 다.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     WishItemResponse add(@LoginMemberId String memberId, @Valid @RequestBody WishItemRequest request);
@@ -39,7 +40,8 @@ public interface WishlistApi {
     @Operation(summary = "상품 수정",
             description = "상품명·가격·링크·사진을 모두 보낸 값으로 바꾼다(B02-4). 보내지 않은 링크·사진은 지워진다. "
                     + "매장 이름은 수정으로 바뀌지 않는다(storeName 을 보내도 무시한다). "
-                    + "규칙은 상품 담기와 같다. 없는 상품과 다른 회원의 상품은 같은 404 NOT_FOUND 다.")
+                    + "규칙은 상품 담기와 같다. 없는 상품과 다른 회원의 상품은 같은 404 NOT_FOUND 다. "
+                    + "탈퇴한 회원이면 404 MEMBER_NOT_FOUND 다.")
     @PutMapping("/{itemId}")
     WishItemResponse change(@LoginMemberId String memberId, @PathVariable String itemId,
             @Valid @RequestBody WishItemRequest request);

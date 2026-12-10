@@ -25,7 +25,8 @@ class WishlistServiceTest {
     private static final Instant CREATED_AT = Instant.parse("2026-12-01T00:00:00Z");
 
     private final FakeWishItems wishItems = new FakeWishItems();
-    private final WishlistService service = new WishlistService(wishItems, key -> "https://img.test/" + key);
+    private final WishlistService service = new WishlistService(wishItems, key -> "https://img.test/" + key,
+            memberId -> null);
 
     @Test
     void 담으면_ID와_담은_시각과_이미지_주소를_준다() {
