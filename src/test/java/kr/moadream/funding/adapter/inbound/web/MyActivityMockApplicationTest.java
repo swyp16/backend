@@ -89,12 +89,14 @@ class MyActivityMockApplicationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"items":[
+                          {"id":"Mock0Fund003","arrivedAt":"2026-12-06T03:00:00.000000Z","productName":"노이즈캔슬링 무선 헤드폰",
+                           "imageUrl":null,"productCount":1,"friendCount":7},
                           {"id":"Mock0Fund010","arrivedAt":"2026-11-22T03:00:00.000000Z","productName":"35mm 자동 필름 카메라",
                            "imageUrl":"https://example.com/images/products/mock-fund-010.jpg",
                            "productCount":2,"friendCount":10},
                           {"id":"Mock0Fund011","arrivedAt":"2026-10-03T03:00:00.000000Z","productName":"무드 조명 스탠드",
                            "imageUrl":null,"productCount":1,"friendCount":5}
-                        ],"page":0,"size":20,"totalCount":2,"hasNext":false}""", JsonCompareMode.STRICT));
+                        ],"page":0,"size":20,"totalCount":3,"hasNext":false}""", JsonCompareMode.STRICT));
     }
 
     @Test
@@ -109,6 +111,18 @@ class MyActivityMockApplicationTest {
         mvc.perform(get("/v1/fundings/me/opened").param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void 설명대로_page_1이면_탭마다_빈_목록이고_totalCount는_그대로다() throws Exception {
+        String[][] tabs = {{"opened", "4"}, {"participated", "5"}, {"received", "3"}};
+        for (String[] tab : tabs) {
+            mvc.perform(get("/v1/fundings/me/" + tab[0]).param("page", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items").isEmpty())
+                    .andExpect(jsonPath("$.totalCount").value(Integer.parseInt(tab[1])))
+                    .andExpect(jsonPath("$.hasNext").value(false));
+        }
     }
 
     @Test
