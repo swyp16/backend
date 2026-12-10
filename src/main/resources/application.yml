@@ -4,6 +4,13 @@ spring:
   threads:
     virtual:
       enabled: true
+  jackson:
+    # JSON 규약(coding-rules.md). Jackson 3 기본값은 enum 을 toString() 으로 쓰고 읽고 순서값도 받아서, 이름(name())만 쓰고 받게 한다.
+    datatype:
+      enum:
+        write-enums-using-to-string: false
+        read-enums-using-to-string: false
+        fail-on-numbers-for-enums: true
   jpa:
     open-in-view: false
     hibernate:

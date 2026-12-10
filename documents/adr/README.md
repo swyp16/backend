@@ -35,3 +35,4 @@
 | [0025](0025-member-auth-hexagonal.md) | 회원·인증은 헥사고날(포트·어댑터) 구조로 시작한다 | 확정 | 14-51 |
 | [0026](0026-sensitive-data-column-encryption.md) | 계좌번호·예금주는 컬럼 단위 AES-GCM으로 암호화하고, 키는 환경변수로 넣는다 | 확정 | 14-44 |
 | [0028](0028-list-offset-pagination.md) | 목록은 offset 페이지(page·size)와 공통 응답 PageResponse로 통일한다 | 확정 | 14-41 |
+| [0032](0032-json-field-conventions.md) | JSON은 camelCase·null 포함·시각 6자리 고정·enum 이름·금액 정수로 고정한다 | 확정 | 14-42 |

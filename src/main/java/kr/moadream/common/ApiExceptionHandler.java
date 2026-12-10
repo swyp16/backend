@@ -4,6 +4,7 @@ import java.util.Arrays;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanInstantiationException;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -60,5 +61,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             problem.setProperty("code", status != null ? status.name() : String.valueOf(statusCode.value()));
         }
         return response;
+    }
+
+    // 쿼리·경로 파라미터 변환 실패(시각 형식, enum 이름 등). 기본 detail 은 입력값을 되돌려주므로 고정 문구로 바꾼다.
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(status, "요청 값의 형식이 올바르지 않습니다.");
+        return handleExceptionInternal(ex, body, headers, status, request);
     }
 }

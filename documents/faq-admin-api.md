@@ -35,7 +35,7 @@ JSON 요청에는 `Content-Type: application/json`을 사용한다. 중복 JSON 
   "answer": "답변",
   "displayOrder": 2,
   "visible": true,
-  "updatedAt": "2026-12-05T06:00:00Z"
+  "updatedAt": "2026-12-05T06:00:00.000000Z"
 }
 ```
 
