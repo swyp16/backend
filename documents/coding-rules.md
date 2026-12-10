@@ -34,7 +34,7 @@ public class FundingClosedException extends ErrorResponseException {
 
 건수가 늘어나는 목록(위시리스트, 모금 현황, 롤링페이퍼, 문의 내역 등)에 적용한다([ADR 0028](adr/0028-list-offset-pagination.md)).
 
-- **요청:** 반드시 `kr.moadream.common.paging.PageQuery`를 `@Valid @ParameterObject PageQuery query`로 받는다. 쿼리 파라미터는 `page`(0부터, 기본 0)와 `size`(기본 20, 최대 100)뿐이다. 이름을 바꾸거나 기본값·최대값을 엔드포인트마다 다르게 두지 않는다. 빈 값(`page=`, `size=`)은 기본값이고, `sort` 등 정의하지 않은 파라미터는 무시한다.
+- **요청:** 반드시 `kr.moadream.common.paging.PageQuery`를 `@Valid @ParameterObject PageQuery query`로 받는다. `PageQuery`는 메서드 파라미터로 직접 받고, 다른 요청 객체 안에 넣지 않는다. 쿼리 파라미터는 `page`(0부터, 기본 0)와 `size`(기본 20, 최대 100)뿐이다. 이름을 바꾸거나 기본값·최대값을 엔드포인트마다 다르게 두지 않는다. 빈 값(`page=`, `size=`)은 기본값이고, `sort` 등 정의하지 않은 파라미터는 무시한다.
 - **범위 밖:** 음수 `page`, 1 미만이나 100 초과 `size`, 숫자가 아닌 값은 400 `BAD_REQUEST`다. 값을 조용히 고치지(clamp) 않는다. 마지막 페이지 뒤의 `page`는 오류가 아니라 빈 `items`다.
 - **응답:** 반드시 `PageResponse<T>`를 반환하고, `PageResponse.of(items, query, totalCount)`로 만든다. `ResponseEntity`로 감싸지 않는다. 배열(`List<T>`)이나 직접 만든 목록 래퍼를 반환하지 않는다. `items`가 `size`보다 많으면 `of`가 예외를 던진다.
   ```json

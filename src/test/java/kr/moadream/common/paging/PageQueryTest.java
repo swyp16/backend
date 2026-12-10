@@ -70,8 +70,20 @@ class PageQueryTest {
     }
 
     @Test
-    void 범위_밖이거나_숫자가_아니면_400_ProblemDetail이다() {
-        for (String query : List.of("page=-1", "size=0", "size=101", "page=abc", "size=1.5", "size=1000000")) {
+    void 범위_밖이면_400_ProblemDetail이다() {
+        for (String query : List.of("page=-1", "size=0", "size=101", "size=1000000")) {
+            assertThat(mvc.get().uri("/test/items?" + query).exchange()).as(query)
+                    .hasStatus(400)
+                    .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                    .bodyJson().satisfies(
+                            json -> assertThat(json).extractingPath("$.code").isEqualTo("BAD_REQUEST"),
+                            json -> assertThat(json).extractingPath("$.detail").isEqualTo("요청 값이 올바르지 않습니다."));
+        }
+    }
+
+    @Test
+    void 숫자가_아니면_400_ProblemDetail이다() {
+        for (String query : List.of("page=abc", "size=1.5")) {
             assertThat(mvc.get().uri("/test/items?" + query).exchange()).as(query)
                     .hasStatus(400)
                     .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
