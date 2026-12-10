@@ -47,6 +47,10 @@ class MemberJpaEntity extends BaseEntity {
         return entity;
     }
 
+    void rename(MemberName name) {
+        this.name = name.value();
+    }
+
     Member toDomain() {
         return Member.restore(getId(), provider, providerUserId, email, new MemberName(name), termsAgreedAt,
                 withdrawnAt);

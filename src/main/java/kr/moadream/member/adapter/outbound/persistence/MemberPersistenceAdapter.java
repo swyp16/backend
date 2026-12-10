@@ -4,6 +4,7 @@ import java.util.Optional;
 import kr.moadream.member.application.port.outbound.LoadMemberPort;
 import kr.moadream.member.application.port.outbound.SaveMemberPort;
 import kr.moadream.member.domain.Member;
+import kr.moadream.member.domain.MemberName;
 import kr.moadream.member.domain.SocialProvider;
 import org.springframework.stereotype.Component;
 
@@ -34,5 +35,10 @@ class MemberPersistenceAdapter implements LoadMemberPort, SaveMemberPort {
     @Override
     public Member saveNew(Member member) {
         return members.save(MemberJpaEntity.from(member)).toDomain();
+    }
+
+    @Override
+    public void updateName(String id, MemberName name) {
+        members.findById(id).orElseThrow().rename(name);
     }
 }
