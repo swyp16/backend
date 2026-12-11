@@ -10,6 +10,7 @@ import java.util.concurrent.CyclicBarrier;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.terms.application.port.inbound.RegisterTermsUseCase;
 import kr.moadream.terms.application.port.inbound.TermsConflictException;
+import kr.moadream.terms.domain.Terms;
 import kr.moadream.terms.domain.TermsType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -131,6 +132,79 @@ class TermsAdminControllerTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM terms", Long.class)).isEqualTo(created);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM terms WHERE active", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT max(version) FROM terms", Long.class)).isEqualTo(created);
+    }
+
+    @Test
+    void 키가_없거나_틀리면_목록과_단건을_주지_않는다() {
+        String id = registerTerms.register(TermsType.TERMS_OF_SERVICE, "본문", LocalDate.of(2026, 12, 1)).id();
+        for (String uri : List.of(ADMIN + "?type=TERMS_OF_SERVICE", ADMIN + "/" + id)) {
+            assertThat(mvc.get().uri(uri)).hasStatus(HttpStatus.UNAUTHORIZED)
+                    .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+            assertThat(mvc.get().uri(uri).header(HEADER, "wrong")).hasStatus(HttpStatus.UNAUTHORIZED);
+        }
+    }
+
+    @Test
+    void 목록은_고른_종류의_버전을_최신순으로_원문_없이_페이지로_준다() {
+        for (int i = 1; i <= 3; i++) {
+            registerTerms.register(TermsType.TERMS_OF_SERVICE, "본문 " + i, LocalDate.of(2026, 12, i));
+        }
+        registerTerms.register(TermsType.PRIVACY_POLICY, "처리방침", LocalDate.of(2026, 12, 1));
+
+        MvcTestResult first = get(ADMIN + "?type=TERMS_OF_SERVICE&size=2");
+        assertThat(first).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"items":[
+                  {"type":"TERMS_OF_SERVICE","version":3,"effectiveDate":"2026-12-03","active":true},
+                  {"type":"TERMS_OF_SERVICE","version":2,"effectiveDate":"2026-12-02","active":false}],
+                 "page":0,"size":2,"totalCount":3,"hasNext":true}""");
+        assertThat(first).bodyJson().doesNotHavePath("$.items[0].content");
+        assertThat(first).bodyJson().extractingPath("$.items[0].createdAt").asString()
+                .matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z");
+        assertThat(first).bodyJson().extractingPath("$.items[0].id").asString().hasSize(12);
+
+        assertThat(get(ADMIN + "?type=TERMS_OF_SERVICE&page=1&size=2")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"items":[{"version":1,"active":false}],"page":1,"size":2,"totalCount":3,"hasNext":false}""");
+        assertThat(get(ADMIN + "?type=TERMS_OF_SERVICE")).bodyJson().extractingPath("$.size").isEqualTo(20);
+    }
+
+    @Test
+    void 버전이_없는_종류는_빈_목록이다() {
+        registerTerms.register(TermsType.TERMS_OF_SERVICE, "본문", LocalDate.of(2026, 12, 1));
+        assertThat(get(ADMIN + "?type=PRIVACY_CONSENT")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"items":[],"page":0,"size":20,"totalCount":0,"hasNext":false}""");
+    }
+
+    @Test
+    void 목록의_종류가_없거나_틀리거나_페이지가_범위_밖이면_400이다() {
+        for (String query : List.of("", "?type=", "?type=REFUND_POLICY", "?type=terms_of_service",
+                "?type=TERMS_OF_SERVICE&page=-1", "?type=TERMS_OF_SERVICE&size=0",
+                "?type=TERMS_OF_SERVICE&size=101", "?type=TERMS_OF_SERVICE&page=abc")) {
+            assertThat(get(ADMIN + query)).hasStatus(HttpStatus.BAD_REQUEST)
+                    .bodyJson().extractingPath("$.code").isEqualTo("BAD_REQUEST");
+        }
+    }
+
+    @Test
+    void 단건은_원문을_포함하고_지난_버전도_준다() {
+        Terms past = registerTerms.register(TermsType.PRIVACY_CONSENT, "예전\n원문", LocalDate.of(2026, 12, 1));
+        Terms current = registerTerms.register(TermsType.PRIVACY_CONSENT, "지금 원문", LocalDate.of(2026, 12, 20));
+
+        assertThat(get(ADMIN + "/" + past.id())).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"id":"%s","type":"PRIVACY_CONSENT","version":1,"content":"예전\\n원문","effectiveDate":"2026-12-01",
+                 "active":false}""".formatted(past.id()));
+        assertThat(get(ADMIN + "/" + current.id())).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                {"id":"%s","version":2,"content":"지금 원문","active":true}""".formatted(current.id()));
+        assertThat(get(ADMIN + "/" + current.id())).bodyJson().extractingPath("$.createdAt").isNotNull();
+    }
+
+    @Test
+    void 없는_약관은_404다() {
+        assertThat(get(ADMIN + "/NoSuchTerms1")).hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson().extractingPath("$.code").isEqualTo("TERMS_NOT_FOUND");
+    }
+
+    private MvcTestResult get(String uri) {
+        return mvc.get().uri(uri).header(HEADER, TEST_KEY).exchange();
     }
 
     private MvcTestResult register(String body) {
