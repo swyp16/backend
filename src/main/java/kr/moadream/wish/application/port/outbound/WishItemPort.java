@@ -18,4 +18,6 @@ public interface WishItemPort {
     WishItem save(WishItem item);
 
     void deleteById(String id);
+
+    void deleteAllOfMember(String memberId);
 }

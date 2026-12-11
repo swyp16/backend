@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,6 +16,9 @@ import java.util.Random;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.auth.application.port.outbound.AccessTokenPort;
 import kr.moadream.image.domain.ImageFile;
+import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
+import kr.moadream.member.application.port.inbound.WithdrawMemberUseCase;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +59,14 @@ class ImageUploadTest {
     @Autowired
     Clock clock;
 
+    @Autowired
+    JoinMemberUseCase joinMember;
+
+    @Autowired
+    WithdrawMemberUseCase withdrawMember;
+
+    String member;
+
     @Value("${spring.servlet.multipart.max-file-size}")
     DataSize maxFileSize;
 
@@ -65,6 +77,11 @@ class ImageUploadTest {
     static void imageProperties(DynamicPropertyRegistry registry) {
         registry.add("app.image.local-dir", images::toString);
         registry.add("app.image.base-url", () -> "https://api.test/images");
+    }
+
+    @BeforeEach
+    void setUp() {
+        member = joinMember.join("KAKAO", "image-upload", null, "유나", Instant.now(clock));
     }
 
     @Test
@@ -97,7 +114,7 @@ class ImageUploadTest {
         byte[] file = new byte[7 * 1024 * 1024];
         String request = "POST /v1/images HTTP/1.1\r\n"
                 + "Host: localhost:" + port + "\r\n"
-                + "Cookie: AT=" + accessTokens.issue("member-1", now, now.plusSeconds(60)) + "\r\n"
+                + "Cookie: AT=" + accessTokens.issue(member, now, now.plusSeconds(60)) + "\r\n"
                 + "Content-Type: multipart/form-data; boundary=b\r\n"
                 + "Content-Length: " + (head.length + file.length + tail.length) + "\r\n"
                 + "Connection: close\r\n\r\n";
@@ -134,7 +151,7 @@ class ImageUploadTest {
     void multipart_본문을_읽지_못하면_400이다() {
         Instant now = Instant.now(clock);
         ResponseEntity<String> response = client().post().uri("/v1/images")
-                .cookie("AT", accessTokens.issue("member-1", now, now.plusSeconds(60)))
+                .cookie("AT", accessTokens.issue(member, now, now.plusSeconds(60)))
                 .header("Content-Type", "multipart/form-data")
                 .body("no boundary")
                 .retrieve()
@@ -149,6 +166,28 @@ class ImageUploadTest {
     void multipart_한도는_파일_5MB_요청_6MB다() {
         assertThat(maxFileSize.toBytes()).isEqualTo(5L * 1024 * 1024).isEqualTo(ImageFile.MAX_BYTES);
         assertThat(maxRequestSize.toBytes()).isEqualTo(6L * 1024 * 1024);
+    }
+
+    @Test
+    void 탈퇴한_회원이_남은_접근_토큰으로_올리면_404이고_저장하지_않는다() {
+        byte[] photo = png(46);
+        withdrawMember.withdraw(member);
+
+        ResponseEntity<String> response = upload(photo, true);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).contains("\"code\":\"MEMBER_NOT_FOUND\"");
+        assertThat(Files.exists(images.resolve(ImageFile.fromContent(photo).key("products").value()))).isFalse();
+    }
+
+    @Test
+    void 탈퇴한_회원이면_형식이_틀린_파일도_404다() {
+        withdrawMember.withdraw(member);
+
+        ResponseEntity<String> response = upload("<p>text</p>".getBytes(), true);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).contains("\"code\":\"MEMBER_NOT_FOUND\"");
     }
 
     @Test
@@ -167,7 +206,7 @@ class ImageUploadTest {
         RestClient.RequestBodySpec request = client().post().uri("/v1/images");
         if (loggedIn) {
             Instant now = Instant.now(clock);
-            request.cookie("AT", accessTokens.issue("member-1", now, now.plusSeconds(60)));
+            request.cookie("AT", accessTokens.issue(member, now, now.plusSeconds(60)));
         }
         return request.contentType(MediaType.MULTIPART_FORM_DATA)
                 .body(body.build())

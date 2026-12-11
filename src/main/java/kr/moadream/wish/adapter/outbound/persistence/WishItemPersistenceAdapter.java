@@ -2,6 +2,10 @@ package kr.moadream.wish.adapter.outbound.persistence;
 
 import static kr.moadream.jooq.Tables.WISH_ITEMS;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaDelete;
+import jakarta.persistence.criteria.Root;
 import java.util.List;
 import java.util.Optional;
 import kr.moadream.common.paging.PageQuery;
@@ -14,10 +18,12 @@ import org.springframework.stereotype.Component;
 class WishItemPersistenceAdapter implements WishItemPort {
 
     private final WishItemJpaRepository items;
+    private final EntityManager entityManager;
     private final DSLContext sql;
 
-    WishItemPersistenceAdapter(WishItemJpaRepository items, DSLContext sql) {
+    WishItemPersistenceAdapter(WishItemJpaRepository items, EntityManager entityManager, DSLContext sql) {
         this.items = items;
+        this.entityManager = entityManager;
         this.sql = sql;
     }
 
@@ -57,5 +63,14 @@ class WishItemPersistenceAdapter implements WishItemPort {
     public void deleteById(String id) {
         items.deleteById(id);
         items.flush();
+    }
+
+    @Override
+    public void deleteAllOfMember(String memberId) {
+        // 상품 수만큼 바인드 파라미터를 쓰지 않게 member_id 조건 한 문장으로 지운다.
+        CriteriaBuilder builder = entityManager.getCriteriaBuilder();
+        CriteriaDelete<WishItemJpaEntity> delete = builder.createCriteriaDelete(WishItemJpaEntity.class);
+        Root<WishItemJpaEntity> item = delete.from(WishItemJpaEntity.class);
+        entityManager.createQuery(delete.where(builder.equal(item.get("memberId"), memberId))).executeUpdate();
     }
 }
