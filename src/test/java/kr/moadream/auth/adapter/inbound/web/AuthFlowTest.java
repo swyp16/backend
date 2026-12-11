@@ -460,9 +460,11 @@ class AuthFlowTest {
         TokenPair tokens = login();
 
         MvcTestResult crossSite = mvc.post().uri("/v1/auth/logout")
+                .header(HttpHeaders.ORIGIN, FRONT)
                 .header("Sec-Fetch-Site", "cross-site")
                 .cookie(new Cookie(AuthCookies.REFRESH, tokens.refreshToken())).exchange();
-        assertThat(crossSite).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(crossSite).hasStatus(HttpStatus.FORBIDDEN)
+                .headers().hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT);
         assertThat(crossSite.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
 
         assertThat(mvc.post().uri("/v1/auth/refresh")
@@ -513,11 +515,41 @@ class AuthFlowTest {
     void 허용한_Origin은_쿠키를_실어_부를_수_있다() {
         assertThat(mvc.options().uri("/v1/members/me")
                 .header(HttpHeaders.ORIGIN, FRONT)
-                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "DELETE")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "content-type, x-test-header"))
+                .hasStatusOk()
+                .headers()
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT)
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true")
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "DELETE")
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "content-type, x-test-header")
+                .hasValue(HttpHeaders.ACCESS_CONTROL_MAX_AGE, "1800");
+        assertThat(mvc.get().uri("/v1/terms").header(HttpHeaders.ORIGIN, FRONT))
                 .hasStatusOk()
                 .headers()
                 .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT)
                 .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+    }
+
+    @Test
+    void 허용한_Origin은_로그인이_필요하다는_401도_읽을_수_있다() {
+        MvcTestResult result = mvc.get().uri("/v1/members/me").header(HttpHeaders.ORIGIN, FRONT).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+                .headers()
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT)
+                .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+        assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+        assertThat(result.getResponse().getHeaders(HttpHeaders.VARY)).contains(HttpHeaders.ORIGIN);
+    }
+
+    @Test
+    void 허용하지_않은_Origin에는_CORS_헤더를_주지_않는다() {
+        for (String path : new String[] {"/v1/members/me", "/v1/terms"}) {
+            assertThat(mvc.get().uri(path).header(HttpHeaders.ORIGIN, "https://other.example.com"))
+                    .hasStatus(HttpStatus.FORBIDDEN)
+                    .headers().doesNotContainHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN);
+        }
     }
 
     private record Started(MockHttpSession session, String state) {

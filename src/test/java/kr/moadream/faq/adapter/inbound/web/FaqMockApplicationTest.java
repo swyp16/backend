@@ -1,9 +1,11 @@
 package kr.moadream.faq.adapter.inbound.web;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.handler;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,7 +20,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest(properties = "app.admin.secret-key=mock-profile-test-key")
+@SpringBootTest(properties = {"app.admin.secret-key=mock-profile-test-key",
+        "app.cors.allowed-origins=https://front.example.com"})
 @AutoConfigureMockMvc
 @ActiveProfiles("mock")
 @Import(TestcontainersConfiguration.class)
@@ -56,5 +59,17 @@ class FaqMockApplicationTest {
                         .header(HttpHeaders.ACCEPT, "application/json;q=0, */*;q=1")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"question\":\"질문\",\"answer\":\"답변\"}"))
                 .andExpect(status().isNotAcceptable());
+    }
+
+    @Test
+    void mock_프로필도_허용한_Origin에_CORS_헤더를_준다() throws Exception {
+        String front = "https://front.example.com";
+        mvc.perform(get("/v1/support/faqs").header(HttpHeaders.ORIGIN, front))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, front));
+        mvc.perform(options("/v1/support/faqs").header(HttpHeaders.ORIGIN, front)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, front));
     }
 }
