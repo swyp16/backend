@@ -28,6 +28,7 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatchers;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.filter.CorsFilter;
 import org.springframework.web.servlet.HandlerExceptionResolver;
@@ -43,7 +44,7 @@ class SecurityConfig {
     @Bean
     @Profile("!mock")
     SecurityFilterChain securityFilterChain(HttpSecurity http, ClientRegistrationRepository clients,
-            OAuthLoginHandler loginHandler,
+            OAuthLoginHandler loginHandler, RequestMatcher optionalLoginPaths,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) throws Exception {
         AuthenticationEntryPoint unauthorized = (request, response, exception) ->
                 exceptionResolver.resolveException(request, response, null, AuthException.unauthorized());
@@ -55,7 +56,7 @@ class SecurityConfig {
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 .addFilterAfter(rejectCrossSite(exceptionResolver), CorsFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(PUBLIC).permitAll()
+                        .requestMatchers(PUBLIC, optionalLoginPaths).permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(login -> login
                         .loginPage(AUTHORIZATION_BASE_URI)
@@ -83,6 +84,15 @@ class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
                 .build();
+    }
+
+    /**
+     * 로그인이 선택인 경로. 로그인했으면 {@code @LoginMemberId(required = false)}로 회원 ID를 받는다.
+     * 경로를 더할 때는 {@code anyOf(PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/v1/..."))}처럼 넣는다.
+     */
+    @Bean
+    RequestMatcher optionalLoginPaths() {
+        return RequestMatchers.anyOf();
     }
 
     private static RequestMatcher publicPaths() {

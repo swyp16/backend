@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,7 @@ import kr.moadream.auth.application.port.inbound.SessionUseCase;
 import kr.moadream.auth.application.port.inbound.TokenPair;
 import kr.moadream.auth.application.port.outbound.RefreshTokenPort;
 import kr.moadream.auth.domain.RefreshToken;
+import kr.moadream.common.LoginMemberId;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,15 +53,19 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @SpringBootTest(properties = "app.cors.allowed-origins=https://front.example.com")
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, AuthFlowTest.ProviderStub.class})
+@Import({TestcontainersConfiguration.class, AuthFlowTest.ProviderStub.class, AuthFlowTest.LoginMemberIdEcho.class})
 class AuthFlowTest {
 
     private static final String FRONT = "https://front.example.com";
@@ -67,6 +73,9 @@ class AuthFlowTest {
 
     @TestBean
     Clock clock;
+
+    @TestBean(name = "optionalLoginPaths")
+    RequestMatcher optionalLoginPaths;
 
     @Autowired
     MockMvcTester mvc;
@@ -91,6 +100,10 @@ class AuthFlowTest {
 
     static Clock clock() {
         return CLOCK;
+    }
+
+    static RequestMatcher optionalLoginPaths() {
+        return PathPatternRequestMatcher.pathPattern("/test/login-member-id/**");
     }
 
     @BeforeEach
@@ -545,6 +558,66 @@ class AuthFlowTest {
     }
 
     @Test
+    void 로그인이_선택인_경로는_로그인하지_않으면_회원_ID_없이_연다() {
+        assertThat(mvc.get().uri(LoginMemberIdEcho.OPTIONAL))
+                .hasStatusOk()
+                .bodyJson().extractingPath("$.memberId").isNull();
+    }
+
+    @Test
+    void 로그인이_선택인_경로는_로그인했으면_회원_ID를_받는다() {
+        Cookie access = new Cookie(AuthCookies.ACCESS, login().accessToken());
+        String memberId = jdbc.queryForObject("SELECT id FROM members", String.class);
+
+        for (String path : new String[] {LoginMemberIdEcho.OPTIONAL, LoginMemberIdEcho.REQUIRED}) {
+            assertThat(mvc.get().uri(path).cookie(access))
+                    .hasStatusOk()
+                    .bodyJson().extractingPath("$.memberId").isEqualTo(memberId);
+        }
+    }
+
+    @Test
+    void 로그인이_선택인_경로도_만료되거나_깨진_토큰이면_로그인이_필요한_API와_같은_401이다() {
+        Cookie expired = new Cookie(AuthCookies.ACCESS, login().accessToken());
+        CLOCK.now = CLOCK.now.plus(SessionUseCase.ACCESS_TTL).plusSeconds(1);
+
+        for (Cookie access : new Cookie[] {expired, new Cookie(AuthCookies.ACCESS, "broken")}) {
+            for (String path : new String[] {"/v1/members/me", LoginMemberIdEcho.OPTIONAL}) {
+                MvcTestResult result = mvc.get().uri(path).header(HttpHeaders.ORIGIN, FRONT).cookie(access).exchange();
+
+                assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+                        .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                        .headers()
+                        .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT)
+                        .hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true");
+                assertThat(result).bodyJson().isLenientlyEqualTo("""
+                        {"status":401,"title":"Unauthorized","detail":"로그인이 필요합니다.","code":"UNAUTHORIZED"}""");
+            }
+        }
+    }
+
+    @Test
+    void 로그인_없이_열린_경로에서_필수_회원_ID를_받으면_익명이어도_401이다() {
+        MvcTestResult result = mvc.get().uri(LoginMemberIdEcho.REQUIRED).header(HttpHeaders.ORIGIN, FRONT).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNAUTHORIZED)
+                .headers().hasValue(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, FRONT);
+        assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void 회원_ID를_String이_아닌_타입으로_받으면_로그인_여부와_상관없이_실패한다() {
+        Cookie access = new Cookie(AuthCookies.ACCESS, login().accessToken());
+
+        for (MvcTestResult result : List.of(mvc.get().uri(LoginMemberIdEcho.WRONG_TYPE).exchange(),
+                mvc.get().uri(LoginMemberIdEcho.WRONG_TYPE).cookie(access).exchange())) {
+            assertThat(result).hasStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+            assertThat(result.getMvcResult().getResolvedException()).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("wrongType");
+        }
+    }
+
+    @Test
     void API_문서는_로그인_없이_열린다() {
         assertThat(mvc.get().uri("/swagger-ui.html")).hasStatus(HttpStatus.FOUND);
     }
@@ -637,6 +710,30 @@ class AuthFlowTest {
 
     private MvcTestResult refresh(String refreshToken) {
         return mvc.post().uri("/v1/auth/refresh").cookie(new Cookie(AuthCookies.REFRESH, refreshToken)).exchange();
+    }
+
+    /** 로그인이 선택인 경로(optionalLoginPaths)에 붙인 테스트용 API. 받은 회원 ID를 그대로 돌려준다. */
+    @RestController
+    static class LoginMemberIdEcho {
+
+        static final String OPTIONAL = "/test/login-member-id/optional";
+        static final String REQUIRED = "/test/login-member-id/required";
+        static final String WRONG_TYPE = "/test/login-member-id/wrong-type";
+
+        @GetMapping(OPTIONAL)
+        Map<String, String> optional(@LoginMemberId(required = false) String memberId) {
+            return Collections.singletonMap("memberId", memberId);
+        }
+
+        @GetMapping(REQUIRED)
+        Map<String, String> required(@LoginMemberId String memberId) {
+            return Collections.singletonMap("memberId", memberId);
+        }
+
+        @GetMapping(WRONG_TYPE)
+        Map<String, Long> wrongType(@LoginMemberId(required = false) Long memberId) {
+            return Collections.singletonMap("memberId", memberId);
+        }
     }
 
     /** 제공자의 토큰 발급과 사용자 정보 조회를 대신한다. */
