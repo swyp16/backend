@@ -47,12 +47,20 @@
       "effectiveDate": "2026-12-20",
       "active": true,
       "createdAt": "2026-12-11T01:00:00.000000Z"
+    },
+    {
+      "id": "Zx8Yw7Vu6Ts5",
+      "type": "TERMS_OF_SERVICE",
+      "version": 1,
+      "effectiveDate": "2026-12-01",
+      "active": false,
+      "createdAt": "2026-11-30T01:00:00.000000Z"
     }
   ],
   "page": 0,
   "size": 20,
   "totalCount": 2,
-  "hasNext": true
+  "hasNext": false
 }
 ```
 
