@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.auth.application.port.inbound.SessionUseCase;
@@ -183,19 +185,25 @@ class MemberWithdrawalTest {
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
 
-        CompletableFuture<Void> refreshing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(s -> {
-            lockMember.lockActive(memberId);
-            locked.countDown();
-            await(release);
-            refreshTokens.save(RefreshToken.issue(memberId, "Family000001", "issued-while-withdrawing",
-                    CLOCK.now.plus(SessionUseCase.REFRESH_TTL)));
-        }));
-        assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
-        CompletableFuture<Void> withdrawing = CompletableFuture.runAsync(() -> withdrawMember.withdraw(memberId));
-        awaitLockWaiter();
-        release.countDown();
-        refreshing.get(5, TimeUnit.SECONDS);
-        withdrawing.get(5, TimeUnit.SECONDS);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            CompletableFuture<Void> refreshing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(s -> {
+                lockMember.lockActive(memberId);
+                locked.countDown();
+                await(release);
+                refreshTokens.save(RefreshToken.issue(memberId, "Family000001", "issued-while-withdrawing",
+                        CLOCK.now.plus(SessionUseCase.REFRESH_TTL)));
+            }), threads);
+            assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
+            CompletableFuture<Void> withdrawing = CompletableFuture.runAsync(() -> withdrawMember.withdraw(memberId),
+                    threads);
+            awaitLockWaiter();
+            release.countDown();
+            refreshing.get(5, TimeUnit.SECONDS);
+            withdrawing.get(5, TimeUnit.SECONDS);
+        } finally {
+            threads.shutdown();
+        }
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens", Long.class)).isZero();
     }
@@ -206,18 +214,24 @@ class MemberWithdrawalTest {
         CountDownLatch withdrawn = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
 
-        CompletableFuture<Void> withdrawing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(s -> {
-            withdrawMember.withdraw(memberId);
-            withdrawn.countDown();
-            await(release);
-        }));
-        assertThat(withdrawn.await(5, TimeUnit.SECONDS)).isTrue();
-        CompletableFuture<Optional<TokenPair>> loggingIn = CompletableFuture.supplyAsync(() -> socialLogin.login(YUNA));
-        awaitLockWaiter();
-        release.countDown();
-        withdrawing.get(5, TimeUnit.SECONDS);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            CompletableFuture<Void> withdrawing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(s -> {
+                withdrawMember.withdraw(memberId);
+                withdrawn.countDown();
+                await(release);
+            }), threads);
+            assertThat(withdrawn.await(5, TimeUnit.SECONDS)).isTrue();
+            CompletableFuture<Optional<TokenPair>> loggingIn = CompletableFuture.supplyAsync(
+                    () -> socialLogin.login(YUNA), threads);
+            awaitLockWaiter();
+            release.countDown();
+            withdrawing.get(5, TimeUnit.SECONDS);
 
-        assertThat(loggingIn.get(5, TimeUnit.SECONDS)).isEmpty();
+            assertThat(loggingIn.get(5, TimeUnit.SECONDS)).isEmpty();
+        } finally {
+            threads.shutdown();
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens WHERE member_id = ?", Long.class,
                 memberId)).isZero();
     }
