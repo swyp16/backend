@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.auth.application.port.inbound.SessionUseCase;
@@ -442,20 +444,27 @@ class AuthFlowTest {
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
 
-        CompletableFuture<Void> refreshing = CompletableFuture.runAsync(() -> transaction.executeWithoutResult(status -> {
-            RefreshToken used = refreshTokens.findByHash(sha256(tokens.refreshToken())).orElseThrow();
-            lockMember.lockActive(used.memberId());
-            locked.countDown();
-            await(release);
-            refreshTokens.save(RefreshToken.issue(used.memberId(), used.familyId(), "issued-while-logging-out",
-                    CLOCK.now.plus(SessionUseCase.REFRESH_TTL)));
-        }));
-        assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
-        CompletableFuture<Void> loggingOut = CompletableFuture.runAsync(() -> sessions.logout(tokens.refreshToken()));
-        Thread.sleep(300);
-        release.countDown();
-        refreshing.get(5, TimeUnit.SECONDS);
-        loggingOut.get(5, TimeUnit.SECONDS);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            CompletableFuture<Void> refreshing = CompletableFuture.runAsync(
+                    () -> transaction.executeWithoutResult(status -> {
+                        RefreshToken used = refreshTokens.findByHash(sha256(tokens.refreshToken())).orElseThrow();
+                        lockMember.lockActive(used.memberId());
+                        locked.countDown();
+                        await(release);
+                        refreshTokens.save(RefreshToken.issue(used.memberId(), used.familyId(),
+                                "issued-while-logging-out", CLOCK.now.plus(SessionUseCase.REFRESH_TTL)));
+                    }), threads);
+            assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
+            CompletableFuture<Void> loggingOut = CompletableFuture.runAsync(
+                    () -> sessions.logout(tokens.refreshToken()), threads);
+            Thread.sleep(300);
+            release.countDown();
+            refreshing.get(5, TimeUnit.SECONDS);
+            loggingOut.get(5, TimeUnit.SECONDS);
+        } finally {
+            threads.shutdown();
+        }
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens", Long.class)).isZero();
     }
