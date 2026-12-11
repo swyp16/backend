@@ -16,12 +16,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder;
 
-@SpringBootTest(properties = "app.admin.secret-key=member-admin-test-key")
+@SpringBootTest(properties = {"app.admin.secret-key=member-admin-test-key",
+        "app.cors.allowed-origins=https://front.example.com"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class MemberAdminApplicationTest {
@@ -118,6 +120,17 @@ class MemberAdminApplicationTest {
         expectMemberNotFound(admin(mvc.post().uri("/v1/admin/members/{id}/withdraw", MISSING)));
 
         assertThat(snapshot()).isEqualTo(before);
+    }
+
+    @Test
+    void 서버끼리_부르는_API라_허용한_Origin에도_CORS_헤더를_주지_않는다() {
+        String front = "https://front.example.com";
+        assertThat(mvc.get().uri("/v1/admin/members/counts").header(HttpHeaders.ORIGIN, front))
+                .hasStatus(HttpStatus.UNAUTHORIZED)
+                .headers().doesNotContainHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN);
+        assertThat(admin(mvc.get().uri("/v1/admin/members/counts")).header(HttpHeaders.ORIGIN, front))
+                .hasStatus(HttpStatus.OK)
+                .headers().doesNotContainHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN);
     }
 
     private void expectUnauthorized(MockMvcRequestBuilder request) {
