@@ -93,6 +93,15 @@ class MemberWithdrawalTest {
     }
 
     @Test
+    void 운영_설정에서는_로그인이_필요한_경로를_로그인_없이_열지_않는다() {
+        for (String path : new String[] {"/v1/products/lookup?url=x", "/v1/auth/unknown", "/v1/members/me"}) {
+            assertThat(mvc.get().uri(path))
+                    .hasStatus(HttpStatus.UNAUTHORIZED)
+                    .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+        }
+    }
+
+    @Test
     void 탈퇴하면_개인정보와_계정_연결을_지우고_로그인을_모두_끊는다() {
         TokenPair thisDevice = joinAndLogin(YUNA);
         TokenPair otherDevice = socialLogin.login(YUNA).orElseThrow();
