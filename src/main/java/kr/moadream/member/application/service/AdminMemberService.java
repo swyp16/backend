@@ -2,6 +2,7 @@ package kr.moadream.member.application.service;
 
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
+import kr.moadream.member.application.port.inbound.MemberNotFoundException;
 import kr.moadream.member.application.port.inbound.ReadAdminMemberUseCase;
 import kr.moadream.member.application.port.outbound.AdminMemberPort;
 import org.springframework.stereotype.Service;

@@ -4,7 +4,8 @@ import kr.moadream.common.NotFoundException;
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
 import kr.moadream.image.application.port.inbound.GetImageUrlQuery;
-import kr.moadream.member.application.port.inbound.GetMemberQuery;
+import kr.moadream.member.application.port.inbound.LockMemberUseCase;
+import kr.moadream.member.application.port.inbound.MemberNotFoundException;
 import kr.moadream.wish.application.port.inbound.WishItemCommand;
 import kr.moadream.wish.application.port.inbound.WishItemView;
 import kr.moadream.wish.application.port.inbound.WishlistUseCase;
@@ -20,12 +21,12 @@ class WishlistService implements WishlistUseCase {
 
     private final WishItemPort wishItems;
     private final GetImageUrlQuery getImageUrl;
-    private final GetMemberQuery getMember;
+    private final LockMemberUseCase lockMember;
 
-    WishlistService(WishItemPort wishItems, GetImageUrlQuery getImageUrl, GetMemberQuery getMember) {
+    WishlistService(WishItemPort wishItems, GetImageUrlQuery getImageUrl, LockMemberUseCase lockMember) {
         this.wishItems = wishItems;
         this.getImageUrl = getImageUrl;
-        this.getMember = getMember;
+        this.lockMember = lockMember;
     }
 
     @Override
@@ -37,7 +38,7 @@ class WishlistService implements WishlistUseCase {
     @Override
     @Transactional
     public WishItemView add(String memberId, WishItemCommand command) {
-        getMember.getMe(memberId); // 탈퇴한 회원이면 404 MEMBER_NOT_FOUND
+        lockActiveMember(memberId);
         return view(save(WishItem.add(memberId, command.name(), command.price(), command.storeName(),
                 command.url(), command.imageKey())));
     }
@@ -45,7 +46,7 @@ class WishlistService implements WishlistUseCase {
     @Override
     @Transactional
     public WishItemView change(String memberId, String itemId, WishItemCommand command) {
-        getMember.getMe(memberId); // 탈퇴한 회원이면 404 MEMBER_NOT_FOUND
+        lockActiveMember(memberId);
         WishItem item = findOwned(memberId, itemId);
         try {
             return view(save(item.change(command.name(), command.price(), command.url(), command.imageKey())));
@@ -57,11 +58,19 @@ class WishlistService implements WishlistUseCase {
     @Override
     @Transactional
     public void remove(String memberId, String itemId) {
+        lockActiveMember(memberId);
         String id = findOwned(memberId, itemId).id();
         try {
             wishItems.deleteById(id);
         } catch (OptimisticLockingFailureException e) {
             throw new NotFoundException(); // 읽은 뒤 다른 요청이 지웠다
+        }
+    }
+
+    /** 탈퇴와 겹쳐 상품이 남지 않게 회원 행을 트랜잭션 끝까지 잠근다. 탈퇴했거나 없는 회원이면 404 MEMBER_NOT_FOUND 다. */
+    private void lockActiveMember(String memberId) {
+        if (!lockMember.lockActive(memberId)) {
+            throw new MemberNotFoundException();
         }
     }
 

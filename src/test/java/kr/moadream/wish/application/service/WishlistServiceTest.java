@@ -5,13 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import kr.moadream.common.NotFoundException;
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
+import kr.moadream.member.application.port.inbound.MemberNotFoundException;
 import kr.moadream.wish.application.port.inbound.WishItemCommand;
 import kr.moadream.wish.application.port.inbound.WishItemView;
 import kr.moadream.wish.application.port.outbound.WishItemPort;
@@ -25,8 +28,13 @@ class WishlistServiceTest {
     private static final Instant CREATED_AT = Instant.parse("2026-12-01T00:00:00Z");
 
     private final FakeWishItems wishItems = new FakeWishItems();
+    private final List<String> locked = new ArrayList<>();
+    private final Set<String> withdrawn = new HashSet<>();
     private final WishlistService service = new WishlistService(wishItems, key -> "https://img.test/" + key,
-            memberId -> null);
+            memberId -> {
+                locked.add(memberId);
+                return !withdrawn.contains(memberId);
+            });
 
     @Test
     void 담으면_ID와_담은_시각과_이미지_주소를_준다() {
@@ -114,6 +122,32 @@ class WishlistServiceTest {
         assertThatThrownBy(() -> service.remove(ME, "missing00001")).isInstanceOf(NotFoundException.class);
     }
 
+    @Test
+    void 담기_수정_삭제는_회원을_잠그고_한다() {
+        String id = service.add(ME, new WishItemCommand("상품", 1_000L, null, null, null)).id();
+        service.change(ME, id, new WishItemCommand("바꿈", 2_000L, null, null, null));
+        service.remove(ME, id);
+
+        assertThat(locked).containsExactly(ME, ME, ME);
+    }
+
+    @Test
+    void 탈퇴한_회원은_담거나_고치거나_지울_수_없다() {
+        String id = service.add(ME, new WishItemCommand("상품", 1_000L, null, null, null)).id();
+        withdrawn.add(ME);
+        WishItemCommand command = new WishItemCommand("바꿈", 2_000L, null, null, null);
+
+        assertThatThrownBy(() -> service.add(ME, command))
+                .isInstanceOfSatisfying(MemberNotFoundException.class, e -> {
+                    assertThat(e.getStatusCode().value()).isEqualTo(404);
+                    assertThat(e.getBody().getProperties()).containsEntry("code", "MEMBER_NOT_FOUND");
+                });
+        assertThatThrownBy(() -> service.change(ME, id, command)).isInstanceOf(MemberNotFoundException.class);
+        assertThatThrownBy(() -> service.remove(ME, id)).isInstanceOf(MemberNotFoundException.class);
+        assertThat(wishItems.rows).containsOnlyKeys(id);
+        assertThat(wishItems.rows.get(id).name()).isEqualTo("상품");
+    }
+
     /** 저장 순서의 역순으로 목록을 준다. */
     private static final class FakeWishItems implements WishItemPort {
 
@@ -150,6 +184,11 @@ class WishlistServiceTest {
         @Override
         public void deleteById(String id) {
             rows.remove(id);
+        }
+
+        @Override
+        public void deleteAllOfMember(String memberId) {
+            rows.values().removeIf(item -> item.isOwnedBy(memberId));
         }
     }
 }

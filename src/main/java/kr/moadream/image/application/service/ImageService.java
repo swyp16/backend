@@ -8,6 +8,7 @@ import kr.moadream.image.application.port.inbound.UploadedImage;
 import kr.moadream.image.application.port.outbound.ImageStoragePort;
 import kr.moadream.image.domain.ImageFile;
 import kr.moadream.image.domain.ImageKey;
+import kr.moadream.member.application.port.inbound.GetMemberQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,9 +20,11 @@ class ImageService implements StoreImageUseCase, GetImageUrlQuery, UploadImageUs
     private static final String UPLOAD_FOLDER = "products";
 
     private final ImageStoragePort storage;
+    private final GetMemberQuery getMember;
 
-    ImageService(ImageStoragePort storage) {
+    ImageService(ImageStoragePort storage, GetMemberQuery getMember) {
         this.storage = storage;
+        this.getMember = getMember;
     }
 
     @Override
@@ -34,6 +37,7 @@ class ImageService implements StoreImageUseCase, GetImageUrlQuery, UploadImageUs
 
     @Override
     public UploadedImage upload(String memberId, byte[] content) {
+        getMember.getMe(memberId); // 탈퇴했거나 없는 회원이면 404 MEMBER_NOT_FOUND
         ImageFile file;
         try {
             file = ImageFile.fromContent(content);

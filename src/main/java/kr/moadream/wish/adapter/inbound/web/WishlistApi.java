@@ -47,7 +47,8 @@ public interface WishlistApi {
             @Valid @RequestBody WishItemRequest request);
 
     @Operation(summary = "상품 삭제",
-            description = "위시리스트에서 상품을 뺀다(B02-4D). 없는 상품과 다른 회원의 상품은 같은 404 NOT_FOUND 다.")
+            description = "위시리스트에서 상품을 뺀다(B02-4D). 없는 상품과 다른 회원의 상품은 같은 404 NOT_FOUND 다. "
+                    + "탈퇴한 회원이면 404 MEMBER_NOT_FOUND 다.")
     @DeleteMapping("/{itemId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void remove(@LoginMemberId String memberId, @PathVariable String itemId);

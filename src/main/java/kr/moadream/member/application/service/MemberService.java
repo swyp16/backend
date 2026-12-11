@@ -6,6 +6,7 @@ import kr.moadream.member.application.port.inbound.GetMemberQuery;
 import kr.moadream.member.application.port.inbound.InvalidMemberNameException;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
+import kr.moadream.member.application.port.inbound.MemberNotFoundException;
 import kr.moadream.member.application.port.inbound.MemberProfile;
 import kr.moadream.member.application.port.inbound.UpdateMemberNameUseCase;
 import kr.moadream.member.application.port.outbound.LoadMemberPort;

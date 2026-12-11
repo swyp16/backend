@@ -2,6 +2,7 @@ package kr.moadream.member.application.service;
 
 import java.time.Clock;
 import java.time.Instant;
+import kr.moadream.member.application.port.inbound.MemberNotFoundException;
 import kr.moadream.member.application.port.inbound.MemberWithdrawnEvent;
 import kr.moadream.member.application.port.inbound.WithdrawMemberUseCase;
 import kr.moadream.member.application.port.outbound.LoadMemberPort;
