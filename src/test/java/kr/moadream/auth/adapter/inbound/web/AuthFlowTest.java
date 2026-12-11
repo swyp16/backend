@@ -7,7 +7,9 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -356,6 +358,25 @@ class AuthFlowTest {
     }
 
     @Test
+    void 연장하면_그_회원의_만료된_토큰만_지운다() {
+        TokenPair tokens = login();
+        String me = jdbc.queryForObject("SELECT id FROM members WHERE provider = 'KAKAO'", String.class);
+        String other = joinMember.join("NAVER", "8", null, "민수", CLOCK.now);
+        Timestamp expired = Timestamp.from(CLOCK.now.minus(Duration.ofDays(1)));
+        Timestamp valid = Timestamp.from(CLOCK.now.plus(Duration.ofDays(1)));
+        String insert = "INSERT INTO refresh_tokens (id, member_id, family_id, token_hash, expires_at, created_at, "
+                + "updated_at) VALUES (?, ?, 'Family000009', ?, ?, now(), now())";
+        jdbc.update(insert, "MineExpired1", me, "mine-expired", expired);
+        jdbc.update(insert, "MineValid001", me, "mine-valid", valid);
+        jdbc.update(insert, "OtherExpired", other, "other-expired", expired);
+
+        assertThat(refresh(tokens.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(jdbc.queryForList("SELECT id FROM refresh_tokens WHERE family_id = 'Family000009'", String.class))
+                .containsExactlyInAnyOrder("MineValid001", "OtherExpired");
+    }
+
+    @Test
     void 연장하지_않고_14일이_지나면_만료된다() {
         TokenPair tokens = login();
         CLOCK.now = CLOCK.now.plus(SessionUseCase.REFRESH_TTL);
@@ -389,6 +410,20 @@ class AuthFlowTest {
 
         assertThat(refresh(otherTab)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(refresh(otherDevice.refreshToken())).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    /** 토큰마다 바인드 파라미터를 쓰면 PostgreSQL 한도(65,535개)를 넘는다. */
+    @Test
+    void 같은_로그인의_토큰이_아주_많아도_로그아웃하면_모두_끊긴다() {
+        TokenPair tokens = login();
+        jdbc.update("INSERT INTO refresh_tokens (id, member_id, family_id, token_hash, expires_at, created_at, updated_at) "
+                + "SELECT lpad(g::text, 12, '0'), member_id, family_id, md5(g::text) || md5(g::text), expires_at, now(), now() "
+                + "FROM refresh_tokens, generate_series(1, 70000) g");
+
+        assertThat(mvc.post().uri("/v1/auth/logout").cookie(new Cookie(AuthCookies.REFRESH, tokens.refreshToken())))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens", Long.class)).isZero();
     }
 
     @Test
