@@ -157,6 +157,7 @@ class TermsAdminControllerTest {
                   {"type":"TERMS_OF_SERVICE","version":3,"effectiveDate":"2026-12-03","active":true},
                   {"type":"TERMS_OF_SERVICE","version":2,"effectiveDate":"2026-12-02","active":false}],
                  "page":0,"size":2,"totalCount":3,"hasNext":true}""");
+        assertThat(first).bodyJson().extractingPath("$.items[*].version").asArray().containsExactly(3, 2);
         assertThat(first).bodyJson().doesNotHavePath("$.items[0].content");
         assertThat(first).bodyJson().extractingPath("$.items[0].createdAt").asString()
                 .matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z");
