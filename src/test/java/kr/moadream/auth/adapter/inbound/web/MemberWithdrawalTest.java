@@ -121,6 +121,19 @@ class MemberWithdrawalTest {
                 .bodyJson().extractingPath("$.code").isEqualTo("MEMBER_NOT_FOUND");
     }
 
+    /** 토큰마다 바인드 파라미터를 쓰면 PostgreSQL 한도(65,535개)를 넘는다. */
+    @Test
+    void 연장_토큰이_아주_많아도_탈퇴하면_모두_지운다() {
+        TokenPair tokens = joinAndLogin(YUNA);
+        jdbc.update("INSERT INTO refresh_tokens (id, member_id, family_id, token_hash, expires_at, created_at, updated_at) "
+                + "SELECT lpad(g::text, 12, '0'), member_id, family_id, md5(g::text) || md5(g::text), expires_at, now(), now() "
+                + "FROM refresh_tokens, generate_series(1, 70000) g");
+
+        assertThat(withdraw(tokens.accessToken())).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refresh_tokens", Long.class)).isZero();
+    }
+
     @Test
     void 탈퇴한_뒤_같은_계정으로_로그인하면_새로_가입한다() {
         joinAndLogin(YUNA);
