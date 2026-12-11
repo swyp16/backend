@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.terms.application.port.inbound.RegisterTermsUseCase;
 import kr.moadream.terms.application.port.inbound.TermsConflictException;
@@ -24,7 +26,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@SpringBootTest(properties = "app.admin.secret-key=admin-http-test-key")
+// 동시 등록 테스트가 교착을 기본 1초 대신 50ms 만에 끊게 해 라운드를 여러 번 돌려도 빨리 끝나게 한다.
+@SpringBootTest(properties = {"app.admin.secret-key=admin-http-test-key",
+        "spring.datasource.hikari.connection-init-sql=SET deadlock_timeout = '50ms'"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class TermsAdminControllerTest {
@@ -32,6 +36,9 @@ class TermsAdminControllerTest {
     private static final String ADMIN = "/v1/admin/terms";
     private static final String HEADER = "X-Backoffice-Secret-Key";
     private static final String TEST_KEY = "admin-http-test-key";
+    private static final int THREADS = 6;
+    private static final int ROUNDS = 30;
+    private static final long MAX_JITTER_MICROS = 5_000L;
 
     @Autowired
     MockMvcTester mvc;
@@ -107,14 +114,32 @@ class TermsAdminControllerTest {
 
     @Test
     void 같은_종류를_동시에_등록해도_버전이_겹치거나_지금_버전이_둘이_되지_않는다() throws Exception {
-        int threads = 6;
-        CyclicBarrier start = new CyclicBarrier(threads);
+        // 도착을 조금씩 어긋나게 해야 먼저 커밋한 등록을 보는 쪽과 못 보는 쪽이 섞여, 유일 검사끼리 기다리는 교착까지 난다.
+        Random jitter = new Random(16);
+        for (int round = 0; round < ROUNDS; round++) {
+            jdbc.update("TRUNCATE TABLE terms CASCADE");
+            List<String> outcomes = registerConcurrently(jitter);
+
+            assertThat(outcomes).as("라운드 %d", round)
+                    .allMatch(outcome -> outcome.equals("created") || outcome.equals("conflict"));
+            long created = outcomes.stream().filter("created"::equals).count();
+            assertThat(created).isPositive();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM terms", Long.class)).isEqualTo(created);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM terms WHERE active", Long.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT max(version) FROM terms", Long.class)).isEqualTo(created);
+        }
+    }
+
+    private List<String> registerConcurrently(Random jitter) {
+        CyclicBarrier start = new CyclicBarrier(THREADS);
         List<CompletableFuture<String>> results = new ArrayList<>();
-        for (int i = 0; i < threads; i++) {
+        for (int i = 0; i < THREADS; i++) {
             String content = "본문 " + i;
+            long delayMicros = jitter.nextLong(MAX_JITTER_MICROS);
             results.add(CompletableFuture.supplyAsync(() -> {
                 try {
                     start.await();
+                    TimeUnit.MICROSECONDS.sleep(delayMicros);
                     registerTerms.register(TermsType.PRIVACY_CONSENT, content, LocalDate.of(2026, 12, 20));
                     return "created";
                 } catch (TermsConflictException e) {
@@ -124,14 +149,7 @@ class TermsAdminControllerTest {
                 }
             }));
         }
-        List<String> outcomes = results.stream().map(CompletableFuture::join).toList();
-
-        assertThat(outcomes).allMatch(outcome -> outcome.equals("created") || outcome.equals("conflict"));
-        long created = outcomes.stream().filter("created"::equals).count();
-        assertThat(created).isPositive();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM terms", Long.class)).isEqualTo(created);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM terms WHERE active", Long.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT max(version) FROM terms", Long.class)).isEqualTo(created);
+        return results.stream().map(CompletableFuture::join).toList();
     }
 
     @Test
