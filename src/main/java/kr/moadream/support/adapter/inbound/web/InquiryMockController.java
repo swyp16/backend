@@ -21,7 +21,7 @@ class InquiryMockController implements InquiryApi {
             "송금했다고 알렸는데 아직 확인 대기예요", Instant.parse("2026-11-17T01:12:00Z"), Inquiry.Status.ANSWERED,
             "송금하고 알림을 보냈는데 아직 확인 대기 상태예요.",
             "펀딩 개설자가 입금 내역을 확인할 수 있어요.", Instant.parse("2026-11-17T06:30:00Z"));
-    private static final List<InquiryResponse> INQUIRIES = List.of(WAITING, ANSWERED);
+    static final List<InquiryResponse> INQUIRIES = List.of(WAITING, ANSWERED);
 
     @Override
     public InquiryResponse create(String memberId, InquiryRequest request) {
