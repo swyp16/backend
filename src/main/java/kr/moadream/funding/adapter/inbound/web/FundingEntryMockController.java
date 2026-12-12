@@ -25,7 +25,11 @@ class FundingEntryMockController implements FundingEntryApi {
             "Mock0Fund012", new FundingLinkEntryResponse("Mock0Fund012", LinkEntryResult.PARTICIPATION_CLOSED,
                     FundingRole.GUEST, FundingStatus.PARTICIPATION_CLOSED),
             "Mock0Fund006", new FundingLinkEntryResponse("Mock0Fund006", LinkEntryResult.ENDED_DETAIL,
-                    FundingRole.GUEST, FundingStatus.ACHIEVED));
+                    FundingRole.GUEST, FundingStatus.ACHIEVED),
+            FundingOpeningMockController.OPENED_MY_WISH_ID,
+            openedLink(FundingOpeningMockController.OPENED_MY_WISH_ID),
+            FundingOpeningMockController.OPENED_SURPRISE_ID,
+            openedLink(FundingOpeningMockController.OPENED_SURPRISE_ID));
 
     private static final Map<String, ParticipationCodeResponse> CODES = Map.of(
             "MOA001", new ParticipationCodeResponse("Mock0Fund002", CodeEntryResult.DETAIL,
@@ -33,9 +37,24 @@ class FundingEntryMockController implements FundingEntryApi {
             "MOA002", new ParticipationCodeResponse("Mock0Fund012", CodeEntryResult.PARTICIPATION_CLOSED,
                     FundingRole.GUEST, FundingStatus.PARTICIPATION_CLOSED),
             "MOA003", new ParticipationCodeResponse("Mock0Fund006", CodeEntryResult.CLOSED,
-                    FundingRole.GUEST, FundingStatus.ACHIEVED));
+                    FundingRole.GUEST, FundingStatus.ACHIEVED),
+            FundingOpeningMockController.OPENED_MY_WISH_CODE,
+            openedCode(FundingOpeningMockController.OPENED_MY_WISH_ID),
+            FundingOpeningMockController.OPENED_SURPRISE_CODE,
+            openedCode(FundingOpeningMockController.OPENED_SURPRISE_ID));
 
     private static final String LOCKED_CODE = "LOCKED";
+
+    /** 개설 mock 으로 막 연 펀딩. mock 회원이 개설자라 친구 몰래 펀딩도 코드 없이 상세가 열린다. */
+    private static FundingLinkEntryResponse openedLink(String fundingId) {
+        return new FundingLinkEntryResponse(fundingId, LinkEntryResult.DETAIL, FundingRole.OWNER,
+                FundingStatus.IN_PROGRESS);
+    }
+
+    private static ParticipationCodeResponse openedCode(String fundingId) {
+        return new ParticipationCodeResponse(fundingId, CodeEntryResult.DETAIL, FundingRole.OWNER,
+                FundingStatus.IN_PROGRESS);
+    }
 
     @Override
     public FundingLinkEntryResponse enterLink(String memberId, String fundingId) {

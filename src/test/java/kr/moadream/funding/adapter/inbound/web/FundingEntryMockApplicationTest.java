@@ -1,5 +1,6 @@
 package kr.moadream.funding.adapter.inbound.web;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -7,6 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import kr.moadream.TestcontainersConfiguration;
@@ -44,7 +47,7 @@ class FundingEntryMockApplicationTest {
                 """.formatted(LocalDate.now(clock.withZone(CommonConfig.KST)).plusDays(1));
         mvc.perform(post("/v1/fundings").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.shareLink").value("/f/Mock0Fund004"))
+                .andExpect(jsonPath("$.shareLink").value("/f/Mock0Fund014"))
                 .andExpect(jsonPath("$.recipientName").value("친구"));
         mvc.perform(post("/v1/fundings").contentType(MediaType.APPLICATION_JSON)
                         .content(body.replace("V1StGXR8Z5jd", "MockOpenFail")))
@@ -54,6 +57,35 @@ class FundingEntryMockApplicationTest {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/v1/fundings'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/v1/fundings'].post.responses['500']").exists());
+    }
+
+    @Test
+    void 개설_mock이_준_링크와_참여코드로_입장_mock을_부르면_개설자_상세가_열린다() throws Exception {
+        String endDate = LocalDate.now(clock.withZone(CommonConfig.KST)).plusDays(1).toString();
+        String myWish = """
+                {"lookupId":"V1StGXR8Z5jd","type":"MY_WISH","endDate":"%s","goalConfirmed":true,
+                 "wishItemIds":["Mock0Wish001"]}""".formatted(endDate);
+        String surprise = """
+                {"lookupId":"V1StGXR8Z5jd","type":"SURPRISE","recipientName":"친구","endDate":"%s",
+                 "goalConfirmed":true,"items":[{"name":"상품","price":2000}]}""".formatted(endDate);
+
+        for (String request : new String[] {myWish, surprise}) {
+            String opened = mvc.perform(post("/v1/fundings").contentType(MediaType.APPLICATION_JSON).content(request))
+                    .andExpect(status().isCreated())
+                    .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+            String fundingId = JsonPath.read(opened, "$.fundingId");
+            String participationCode = JsonPath.read(opened, "$.participationCode");
+            assertThat(JsonPath.<String>read(opened, "$.shareLink")).isEqualTo("/f/" + fundingId);
+
+            String ownerDetail = """
+                    {"fundingId":"%s","result":"DETAIL","role":"OWNER","status":"IN_PROGRESS"}""".formatted(fundingId);
+            link(fundingId, ownerDetail);
+            code("{\"code\":\"%s\"}".formatted(participationCode)).andExpect(status().isOk())
+                    .andExpect(content().json(ownerDetail, JsonCompareMode.STRICT));
+            code("{\"code\":\"%s\",\"fundingId\":\"%s\"}".formatted(participationCode.toLowerCase(), fundingId))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json(ownerDetail, JsonCompareMode.STRICT));
+        }
     }
 
     @Test
