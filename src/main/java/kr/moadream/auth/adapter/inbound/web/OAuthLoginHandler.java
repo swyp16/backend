@@ -3,6 +3,7 @@ package kr.moadream.auth.adapter.inbound.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Map;
 import java.util.Optional;
 import kr.moadream.auth.application.port.inbound.SocialLoginUseCase;
 import kr.moadream.auth.application.port.inbound.SocialProfile;
@@ -67,9 +68,10 @@ class OAuthLoginHandler implements AuthenticationSuccessHandler, AuthenticationF
         LoginSession.end(request);
         response.sendRedirect(UriComponentsBuilder.fromUriString(frontUrl)
                 .path("/login")
-                .queryParam("error", provider)
-                .queryParam("returnTo", returnTo)
+                .queryParam("error", "{provider}")
+                .queryParam("returnTo", "{returnTo}")
                 .encode()
+                .buildAndExpand(Map.of("provider", provider, "returnTo", returnTo))
                 .toUriString());
     }
 }

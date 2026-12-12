@@ -321,7 +321,24 @@ class AuthFlowTest {
     void 소셜_로그인에_실패하면_제공자를_붙여_로그인_화면으로_보낸다() {
         assertThat(mvc.get().uri("/v1/auth/oauth2/callback/naver?code=x&state=y"))
                 .hasStatus(HttpStatus.FOUND)
-                .redirectedUrl().isEqualTo(FRONT + "/login?error=naver&returnTo=/");
+                .redirectedUrl().isEqualTo(FRONT + "/login?error=naver&returnTo=%2F");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/a+b", "/f/%7Bx%7D", "/f/{x}"})
+    void 로그인_실패_주소의_returnTo는_프론트가_읽으면_원래_경로다(String returnTo) {
+        Started login = startLogin("kakao", returnTo);
+
+        String location = mvc.get().uri("/v1/auth/oauth2/callback/kakao")
+                .param("error", "access_denied")
+                .param("state", login.state())
+                .session(login.session())
+                .exchange().getResponse().getRedirectedUrl();
+
+        assertThat(location).startsWith(FRONT + "/login?error=kakao&returnTo=").doesNotContain("{", "}", "+");
+        // 프론트의 URLSearchParams 처럼 + 를 공백으로, %XX 를 글자로 읽는다
+        String sent = UriComponentsBuilder.fromUriString(location).build().getQueryParams().getFirst("returnTo");
+        assertThat(URLDecoder.decode(sent, StandardCharsets.UTF_8)).isEqualTo(returnTo);
     }
 
     @Test
@@ -329,7 +346,7 @@ class AuthFlowTest {
         Started login = startLogin("naver", "/f/ABC123");
 
         assertThat(callback(login, "naver", new DefaultOAuth2User(List.of(), Map.of("response", Map.of()), "response")))
-                .redirectedUrl().isEqualTo(FRONT + "/login?error=naver&returnTo=/f/ABC123");
+                .redirectedUrl().isEqualTo(FRONT + "/login?error=naver&returnTo=%2Ff%2FABC123");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM members", Long.class)).isZero();
     }
 
