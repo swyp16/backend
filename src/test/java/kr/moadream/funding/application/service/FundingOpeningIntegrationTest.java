@@ -150,6 +150,39 @@ class FundingOpeningIntegrationTest {
     }
 
     @Test
+    void 다른_회원의_조회_기록과_없는_조회_기록의_응답은_상태_Content_Type_본문_전체가_같다() throws Exception {
+        String another = member("다른 회원");
+        MvcTestResult missing = post(another, surprise("NoSuchLookup"));
+        assertSameNotFound(post(another, surprise(lookupId)), missing);
+
+        // 개설에 쓴 뒤에도 다른 회원에게는 없는 기록과 같다(이미 열린 펀딩의 결과를 내주지 않는다).
+        assertThat(post(owner, surprise(lookupId))).hasStatus(201);
+        assertSameNotFound(post(another, surprise(lookupId)), missing);
+    }
+
+    @Test
+    void 다른_회원의_위시_상품과_없는_위시_상품의_응답은_상태_Content_Type_본문_전체가_같다() throws Exception {
+        String mine = wish(owner, "내 상품");
+        String othersWish = wish(member("다른 회원"), "다른 상품");
+
+        MvcTestResult missing = post(owner, myWish(lookupId, mine, "NoSuchWish01"));
+        assertSameNotFound(post(owner, myWish(lookupId, mine, othersWish)), missing);
+        assertThat(fundingCount()).isZero();
+        assertThat(used()).isFalse();
+        assertThat(wishIds()).containsExactly(mine);
+    }
+
+    private static void assertSameNotFound(MvcTestResult actual, MvcTestResult missing) throws Exception {
+        assertThat(missing).hasStatus(404).bodyJson().isLenientlyEqualTo("""
+                {"status":404,"title":"Not Found","detail":"리소스를 찾을 수 없습니다.","code":"NOT_FOUND"}""");
+        assertThat(actual.getResponse().getStatus()).isEqualTo(missing.getResponse().getStatus());
+        assertThat(actual.getResponse().getContentType()).isEqualTo(missing.getResponse().getContentType())
+                .startsWith("application/problem+json");
+        assertThat(actual.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .isEqualTo(missing.getResponse().getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    @Test
     void 상품_저장_실패로_모든_변경을_롤백하고_같은_요청을_다시_처리한다() {
         String first = wish(owner, "첫 상품");
         String second = wish(owner, "실패를 유도할 상품");

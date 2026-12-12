@@ -35,6 +35,8 @@ public interface FundingOpeningApi {
                     사용 불가 또는 이미 다른 요청에 쓰인 조회 기록은 409 FUNDING_LOOKUP_UNAVAILABLE,
                     저장 실패는 500 FUNDING_OPEN_FAILED다. 저장 실패 후에는 같은 요청으로 다시 시도할 수 있다.
                     mock: V1StGXR8Z5jd는 성공, MockOpenFail은 500, 그 밖의 lookupId는 404다.
+                    mock 성공은 MY_WISH가 Mock0Fund013·MOA004, SURPRISE가 Mock0Fund014·MOA005이고,
+                    입장 mock에 이 링크나 코드를 보내면 개설자(OWNER) 상세(DETAIL)가 열린다.
                     """ + "목표 금액 최소 " + Policy.GOAL_MIN_AMOUNT + "원.")
     @ApiResponse(responseCode = "201", description = "C04 개설 완료",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = OpenFundingResponse.class)))

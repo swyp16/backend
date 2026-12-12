@@ -30,6 +30,7 @@ public interface FundingEntryApi {
                     + "role: OWNER 면 모금 현황(D01)으로 갈 수 있다. GUEST 는 그 밖의 회원이다.\n\n"
                     + "mock 서버: Mock0Fund001 은 내가 연 진행 중 펀딩(OWNER, DETAIL), Mock0Fund002 는 진행 중(DETAIL), "
                     + "Mock0Fund012 는 참여 마감(PARTICIPATION_CLOSED), Mock0Fund006 은 목표 달성(ENDED_DETAIL), "
+                    + "Mock0Fund013(내 위시)·Mock0Fund014(친구 몰래)는 개설 mock 으로 막 연 펀딩(OWNER, DETAIL), "
                     + "그 밖의 값은 CODE_REQUIRED 다.")
     @GetMapping("/{fundingId}/entry")
     FundingLinkEntryResponse enterLink(@LoginMemberId String memberId, @PathVariable String fundingId);
@@ -49,7 +50,8 @@ public interface FundingEntryApi {
                     + "잠금이 끝나면 횟수가 처음으로 돌아가, 다음 오입력은 새 시도의 1번째(400)다. "
                     + "맞혀도 횟수가 처음으로 돌아간다. code 가 없으면 400 BAD_REQUEST 다.\n\n"
                     + "mock 서버: MOA001 은 DETAIL(Mock0Fund002), MOA002 는 PARTICIPATION_CLOSED(Mock0Fund012), "
-                    + "MOA003 은 CLOSED(Mock0Fund006, ACHIEVED), LOCKED 는 429(막 잠긴 상태의 남은 시간), 그 밖의 값과 "
+                    + "MOA003 은 CLOSED(Mock0Fund006, ACHIEVED), MOA004(Mock0Fund013)·MOA005(Mock0Fund014)는 개설 mock 으로 "
+                    + "막 연 펀딩(OWNER, DETAIL), LOCKED 는 429(막 잠긴 상태의 남은 시간), 그 밖의 값과 "
                     + "fundingId 가 다른 경우는 400 PARTICIPATION_CODE_INVALID 다.")
     @PostMapping("/participation-code")
     ParticipationCodeResponse submitCode(@LoginMemberId String memberId,
