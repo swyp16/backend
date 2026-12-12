@@ -1,12 +1,21 @@
 package kr.moadream.support;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
+import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
+import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.auth.application.port.outbound.AccessTokenPort;
 import kr.moadream.common.Policy;
@@ -25,14 +34,18 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest
+@SpringBootTest(properties = "app.admin.secret-key=inquiry-test-key")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class InquiryFlowTest {
 
     private static final String PATH = "/v1/support/inquiries";
+    private static final String ADMIN_PATH = "/v1/admin/inquiries";
+    private static final String ADMIN_HEADER = "X-Backoffice-Secret-Key";
+    private static final String ADMIN_KEY = "inquiry-test-key";
     private static final Instant AGREED_AT = Instant.parse("2026-12-01T00:00:00Z");
 
     @Autowired
@@ -55,6 +68,12 @@ class InquiryFlowTest {
 
     @Autowired
     Clock clock;
+
+    @Autowired
+    TransactionTemplate transaction;
+
+    @Autowired
+    EntityManager entityManager;
 
     String member;
 
@@ -190,6 +209,138 @@ class InquiryFlowTest {
         assertThat(delete(PATH + "/" + id)).hasStatus(409).bodyJson()
                 .extractingPath("$.code").isEqualTo("INQUIRY_ALREADY_ANSWERED");
         assertThat(get(PATH + "/" + id)).hasStatusOk();
+    }
+
+    @Test
+    void 관리자만_문의_목록과_상세를_조회하고_답변할_수_있다() {
+        String id = create("답변 요청", "문의 내용");
+        String detail = ADMIN_PATH + "/" + id;
+        assertThat(mvc.get().uri(ADMIN_PATH).cookie(accessToken)).hasStatus(401);
+        assertThat(mvc.get().uri(detail).header(ADMIN_HEADER, "wrong")).hasStatus(401);
+        assertThat(mvc.post().uri(detail + "/answer").cookie(accessToken).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("answer", "답변")))).hasStatus(401);
+        assertThat(adminGet(detail)).hasStatusOk().bodyJson().extractingPath("$.answer").isNull();
+        assertThat(answer(id, " \n ")).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("BAD_REQUEST");
+
+        String memberPath = PATH + "/" + id;
+        var waiting = assertThat(get(memberPath)).hasStatusOk().bodyJson();
+        waiting.extractingPath("$.status").isEqualTo("WAITING");
+        waiting.extractingPath("$.answer").isNull();
+        waiting.extractingPath("$.answeredAt").isNull();
+
+        String longAnswer = "답변입니다.".repeat(Policy.INQUIRY_MAX_LENGTH);
+        assertThat(answer(id, longAnswer)).hasStatus(204);
+        assertThat(adminGet(detail)).hasStatusOk().bodyJson().extractingPath("$.answer").isEqualTo(longAnswer);
+        var answered = assertThat(get(memberPath)).hasStatusOk().bodyJson();
+        answered.extractingPath("$.id").isEqualTo(id);
+        answered.extractingPath("$.status").isEqualTo("ANSWERED");
+        answered.extractingPath("$.answer").isEqualTo(longAnswer);
+        String storedAnswerTime = new DateTimeFormatterBuilder().appendInstant(6).toFormatter().format(answeredAt(id));
+        answered.extractingPath("$.answeredAt").isEqualTo(storedAnswerTime);
+
+        assertThat(adminGet(ADMIN_PATH + "/Missing00001")).hasStatus(404).bodyJson()
+                .extractingPath("$.code").isEqualTo("INQUIRY_NOT_FOUND");
+    }
+
+    @Test
+    void 관리자_목록은_두_필터를_적용하고_같은_시각의_문의도_ID_역순으로_페이지를_나눈다() {
+        String first = create("첫 문의", "문의 내용");
+        String second = create("두 번째 문의", "문의 내용");
+        assertThat(answer(create("답변 완료 문의", "문의 내용"), "확인했습니다.")).hasStatus(204);
+        String other = joinMember.join("KAKAO", "admin-inquiry-other", null, "민수", AGREED_AT);
+        login(other);
+        assertThat(post(json.writeValueAsString(Map.of("category", "ACCOUNT", "title", "계정 문의",
+                "content", "문의 내용")))).hasStatus(201);
+        jdbc.update("UPDATE inquiries SET created_at = ?::timestamptz", "2026-12-02T01:23:45Z");
+
+        String filtered = ADMIN_PATH + "?status=WAITING&category=TRANSFER&size=1";
+        var page = assertThat(adminGet(filtered)).hasStatusOk().bodyJson();
+        String newest = jdbc.queryForObject("SELECT max(id) FROM inquiries WHERE id IN (?, ?)", String.class,
+                first, second);
+        page.extractingPath("$.items[0].id").isEqualTo(newest);
+        page.extractingPath("$.totalCount").isEqualTo(2);
+        page.extractingPath("$.page").isEqualTo(0);
+        page.extractingPath("$.size").isEqualTo(1);
+        page.extractingPath("$.hasNext").isEqualTo(true);
+        var outOfRange = assertThat(adminGet(filtered + "&page=2")).hasStatusOk().bodyJson();
+        outOfRange.extractingPath("$.items").isEqualTo(List.of());
+        outOfRange.extractingPath("$.totalCount").isEqualTo(2);
+        outOfRange.extractingPath("$.hasNext").isEqualTo(false);
+        assertThat(adminGet(ADMIN_PATH + "?status=ANSWERED")).hasStatusOk().bodyJson()
+                .extractingPath("$.totalCount").isEqualTo(1);
+        assertThat(adminGet(ADMIN_PATH + "?status=IN_PROGRESS")).hasStatus(400);
+        assertThat(adminGet(ADMIN_PATH + "?size=101")).hasStatus(400);
+    }
+
+    @Test
+    void 동시_답변은_첫_커밋의_답변과_시각을_보존한다() throws Exception {
+        String id = create("동시 답변", "문의 내용");
+        AtomicReference<Instant> firstAnsweredAt = new AtomicReference<>();
+        MvcTestResult second = race(
+                () -> {
+                    assertThat(answer(id, "첫 답변")).hasStatus(204);
+                    entityManager.flush();
+                    firstAnsweredAt.set(answeredAt(id));
+                },
+                () -> answer(id, "두 번째 답변"));
+
+        assertThat(second).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("INQUIRY_ALREADY_ANSWERED");
+        var detail = assertThat(adminGet(ADMIN_PATH + "/" + id)).hasStatusOk().bodyJson();
+        detail.extractingPath("$.answer").isEqualTo("첫 답변");
+        assertThat(answeredAt(id)).isEqualTo(firstAnsweredAt.get());
+    }
+
+    private Instant answeredAt(String id) {
+        return jdbc.queryForObject("SELECT answered_at FROM inquiries WHERE id = ?", Timestamp.class, id).toInstant();
+    }
+
+    @Test
+    void 답변이_먼저_커밋되면_경합한_회원_삭제는_409다() throws Exception {
+        String id = create("답변 우선", "문의 내용");
+        MvcTestResult deletion = race(() -> assertThat(answer(id, "첫 답변")).hasStatus(204),
+                () -> delete(PATH + "/" + id).exchange());
+        assertThat(deletion).hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("INQUIRY_ALREADY_ANSWERED");
+        assertThat(adminGet(ADMIN_PATH + "/" + id)).hasStatusOk().bodyJson()
+                .extractingPath("$.answer").isEqualTo("첫 답변");
+    }
+
+    @Test
+    void 회원_삭제가_먼저_커밋되면_경합한_답변은_404다() throws Exception {
+        String id = create("삭제 우선", "문의 내용");
+        MvcTestResult reply = race(() -> assertThat(delete(PATH + "/" + id)).hasStatus(204),
+                () -> answer(id, "삭제된 문의의 답변"));
+        assertThat(reply).hasStatus(404).bodyJson().extractingPath("$.code").isEqualTo("INQUIRY_NOT_FOUND");
+        assertThat(adminGet(ADMIN_PATH + "/" + id)).hasStatus(404);
+    }
+
+    private MvcTestResult race(Runnable first, Supplier<MvcTestResult> second) throws Exception {
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var pending = transaction.execute(status -> {
+                first.run();
+                entityManager.flush();
+                int blocker = jdbc.queryForObject("SELECT pg_backend_pid()", Integer.class);
+                var request = executor.submit(second::get);
+                await().pollInSameThread().atMost(Duration.ofSeconds(10)).until(() ->
+                        Boolean.TRUE.equals(jdbc.queryForObject("""
+                                SELECT EXISTS (
+                                    SELECT 1 FROM pg_locks
+                                    WHERE NOT granted AND ? = ANY(pg_blocking_pids(pid))
+                                )
+                                """, Boolean.class, blocker)));
+                return request;
+            });
+            return pending.get(10, TimeUnit.SECONDS);
+        }
+    }
+
+    private MockMvcRequestBuilder adminGet(String path) {
+        return mvc.get().uri(path).header(ADMIN_HEADER, ADMIN_KEY);
+    }
+
+    private MvcTestResult answer(String id, String answer) {
+        return mvc.post().uri(ADMIN_PATH + "/" + id + "/answer").header(ADMIN_HEADER, ADMIN_KEY)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("answer", answer)))
+                .exchange();
     }
 
     private void markAnswered(String id) {

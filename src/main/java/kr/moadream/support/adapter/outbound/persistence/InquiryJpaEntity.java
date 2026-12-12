@@ -46,6 +46,11 @@ class InquiryJpaEntity extends BaseEntity {
         return Inquiry.Status.fromAnsweredAt(answeredAt);
     }
 
+    void registerAnswer(String answer, Instant answeredAt) {
+        this.answer = answer;
+        this.answeredAt = answeredAt;
+    }
+
     Inquiry toDomain() {
         return new Inquiry(new Inquiry.Summary(getId(), category, title, getCreatedAt(), status()), content, answer,
                 answeredAt);

@@ -13,4 +13,7 @@ interface InquiryJpaRepository extends JpaRepository<InquiryJpaEntity, String> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<InquiryJpaEntity> findLockedByIdAndMemberId(String id, String memberId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<InquiryJpaEntity> findLockedById(String id);
 }
