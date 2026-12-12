@@ -27,8 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 공유 링크와 참여코드로 펀딩에 들어온다(14-52).
  *
- * <p>14-58 펀딩 저장 구조가 들어오기 전이라 빈으로 등록하지 않는다. {@link LoadFundingEntryPort}와
- * {@link FundingAccessPort} 구현이 생기면 {@code @Service}를 붙이고 FundingEntryController 가 부르게 바꾼다.
+ * <p>{@link LoadFundingEntryPort}와 {@link FundingAccessPort} 연동 및 실제 입장 API 활성화는 후속 작업이다.
  */
 @Transactional
 class FundingEntryService implements EnterFundingLinkUseCase, SubmitParticipationCodeUseCase {

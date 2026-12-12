@@ -20,7 +20,8 @@ docker compose --profile mock up --build
 - 연장(`POST /v1/auth/refresh`)과 로그아웃(`POST /v1/auth/logout`)은 아무것도 하지 않고 204를 돌려준다.
 - 탈퇴(`DELETE /v1/members/me`)는 아무것도 하지 않고 204를 돌려준다.
 - 내 활동 목록(`GET /v1/fundings/me/**`)은 mock 서버만 예시 데이터를 준다. 펀딩 기능이 들어오기 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
-- 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 mock 서버만 정해진 입력값으로 화면 분기를 준다. 펀딩 저장 기능(14-58)이 들어오기 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
+- 펀딩 개설(`POST /v1/fundings`)은 예금주 확인 mock이 돌려주는 `V1StGXR8Z5jd`를 보내면 C04 응답을 준다. `MockOpenFail`은 500(`FUNDING_OPEN_FAILED`)으로 L04를 확인하는 값이다.
+- 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 mock 서버만 정해진 입력값으로 화면 분기를 준다. 실제 입장 연동 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
 - 요청 검증(`@Valid`)은 실제 서버와 같다. 형식이 틀리면 400이다.
 
 ## mock 컨트롤러 작성

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Tag(name = "펀딩 입장", description = "공유 링크(/f/{fundingId})와 참여코드로 펀딩에 들어온다. "
-        + "펀딩 저장 기능(14-58)이 들어오기 전까지 실제 서버는 로그인하면 404(NOT_FOUND)를 준다"
+        + "실제 입장 연동 전까지 실제 서버는 로그인하면 404(NOT_FOUND)를 준다"
         + "(로그인하지 않으면 401, 요청 형식이 틀리면 400). mock 서버는 정해진 입력값으로 화면 분기를 보여 준다.")
 @RequestMapping("/v1/fundings")
 public interface FundingEntryApi {

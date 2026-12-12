@@ -7,7 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import kr.moadream.TestcontainersConfiguration;
+import kr.moadream.common.CommonConfig;
 import kr.moadream.common.Policy;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +32,29 @@ class FundingEntryMockApplicationTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    Clock clock;
+
+    @Test
+    void 개설_mock으로_C04와_L04를_확인할_수_있고_Swagger에_노출된다() throws Exception {
+        String body = """
+                {"lookupId":"V1StGXR8Z5jd","type":"SURPRISE","recipientName":"친구",
+                 "endDate":"%s","goalConfirmed":true,"items":[{"name":"상품","price":2000}]}
+                """.formatted(LocalDate.now(clock.withZone(CommonConfig.KST)).plusDays(1));
+        mvc.perform(post("/v1/fundings").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.shareLink").value("/f/Mock0Fund004"))
+                .andExpect(jsonPath("$.recipientName").value("친구"));
+        mvc.perform(post("/v1/fundings").contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("V1StGXR8Z5jd", "MockOpenFail")))
+                .andExpect(status().isInternalServerError())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("FUNDING_OPEN_FAILED"));
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/v1/fundings'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.paths['/v1/fundings'].post.responses['500']").exists());
+    }
 
     @Test
     void 공유_링크는_펀딩마다_화면이_정해져_있다() throws Exception {
