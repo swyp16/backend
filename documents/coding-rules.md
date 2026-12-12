@@ -155,6 +155,7 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. API 전체를 아직 �
 | members | member | 강민철 |
 | refresh_tokens | auth | 강민철 |
 | `faqs` | `faq` | 14-105 |
+| `inquiries` | `support` | 14-74 |
 | `terms` | `terms` | 14-43 |
 | `member_terms_agreements` | `terms` | 14-43 |
 | wish_items | wish | 강민철 |

@@ -7,6 +7,7 @@
 | `ACCOUNT_LOOKUP_IN_PROGRESS` | 409 | 같은 회원의 예금주 조회가 아직 끝나지 않았다 | 조회 버튼을 막아 두고, 먼저 보낸 조회의 결과를 기다린다 |
 | `ACCOUNT_LOOKUP_LIMIT_EXCEEDED` | 429 | 예금주 조회를 하루(KST) 5회 넘게 했다 | 오늘은 더 조회할 수 없고 내일 다시 시도하라고 안내한다. 화면은 미확정 |
 | `BANK_NOT_SUPPORTED` | 400 | 은행 목록(`GET /v1/fundings/banks`)에 없는 은행 코드다 | 은행 목록을 다시 받아 고르게 한다 |
+| `INQUIRY_ALREADY_ANSWERED` | 409 | 이미 답변이 완료된 문의다 | 문의 상태를 갱신하고 삭제할 수 없다고 안내한다 |
 | `INVALID_IMAGE` | 400 | 올린 파일이 jpeg·png·webp·gif 이미지가 아니거나 비었다 | 사진 형식을 확인하라고 안내한다 |
 | `IMAGE_STORAGE_FULL` | 503 | 저장소 공간이 부족해 사진을 저장하지 않았다 | 잠시 후 다시 시도하라고 안내한다 |
 | `LOGIN_REQUIRED` | 401 | 로그인 정보가 없다. 가입을 불렀는데 가입할 정보가 없을 때도 같다 | A02 로그인 화면으로 보낸다 |
