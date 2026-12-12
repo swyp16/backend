@@ -37,7 +37,7 @@ import org.springframework.web.util.WebUtils;
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
 
-    private static final String AUTHORIZATION_BASE_URI = "/v1/auth/oauth2";
+    static final String AUTHORIZATION_BASE_URI = "/v1/auth/oauth2";
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
     private static final RequestMatcher PUBLIC = publicPaths();
 

@@ -143,6 +143,18 @@ class MyActivityMockApplicationTest {
         assertThat(schemas.at("/DepositStatus/enum").size()).isEqualTo(4);
     }
 
+    @Test
+    void mock_API_문서에는_로그인_시작이_없다() throws Exception {
+        String body = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode paths = JsonMapper.builder().build().readTree(body).path("paths");
+
+        assertThat(paths.has("/v1/auth/oauth2/{provider}")).isFalse();
+        assertThat(paths.has("/v1/fundings/me/opened")).isTrue();
+        assertThat(paths.has("/v1/fundings/me/participated")).isTrue();
+        assertThat(paths.has("/v1/fundings/me/received")).isTrue();
+    }
+
     /** 경로의 200 응답(PageResponse) 스키마에서 items 항목이 가리키는 스키마 이름. */
     private static String itemSchema(JsonNode docs, String path) {
         JsonNode content = docs.path("paths").path(path).path("get").path("responses").path("200").path("content");

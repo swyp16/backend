@@ -10,7 +10,7 @@ final class LoginSession {
     static final String DEFAULT_RETURN_TO = "/";
     private static final String RETURN_TO = "returnTo";
     private static final String PENDING_SIGNUP = "pendingSignup";
-    private static final int RETURN_TO_MAX_LENGTH = 500;
+    static final int RETURN_TO_MAX_LENGTH = 500;
 
     private LoginSession() {
     }

@@ -40,6 +40,7 @@
 | [0030](0030-scheduled-job-single-run.md) | 시간에 따른 상태는 조회 시각으로 계산하고, 정기 작업은 ShedLock(JDBC)으로 한 번만 돌린다 | 확정 | 14-47 |
 | [0031](0031-member-withdrawal.md) | 회원 탈퇴는 개인정보와 소셜 계정 연결을 지우고, 다른 도메인 정리는 이벤트로 한다 | 확정 | 14-73 |
 | [0032](0032-json-field-conventions.md) | JSON은 camelCase·null 포함·시각 6자리 고정·enum 이름·금액 정수로 고정한다 | 확정 | 14-42 |
-| [0034](0034-contract-and-mock-before-implementation.md) | 아직 구현할 수 없는 API는 계약과 mock만 먼저 둔다 | 확정 | 14-71 |
+| [0034](0034-contract-and-mock-before-implementation.md) | 아직 구현할 수 없는 API는 계약과 mock만 먼저 둔다 | 대체됨(0038) | 14-71 |
 | [0036](0036-reject-float-for-integer-fields.md) | 정수 요청 필드에 소수가 오면 400으로 거절한다 | 확정 | 14-56 |
 | [0037](0037-account-holder-lookup.md) | 예금주 조회 결과는 서버가 저장하고, 펀딩을 열 때 조회 기록 ID로 넘긴다 | 확정 | 14-57 |
+| [0038](0038-real-controller-404-before-implementation.md) | 아직 구현할 수 없는 API도 404를 주는 실제 컨트롤러를 둔다 | 확정 | 14-119 |
