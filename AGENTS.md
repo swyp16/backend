@@ -27,7 +27,7 @@ docker compose --profile mock up --build                    # mock 서버
 ## 자주 빠뜨리는 것
 
 - 브랜치는 `feature/{이슈 키}`, 커밋은 `{타입}({이슈 키}): 요약`, PR 제목은 `[{이슈 키}] 요약`이다. CI가 검사한다.
-- API를 만들거나 바꾸면 `*Api` 인터페이스, 실제 컨트롤러, mock 컨트롤러를 함께 맞춘다. API 전체를 아직 구현할 수 없으면 `*Api`와 mock 컨트롤러만 둔다(코딩 규칙의 mock).
+- API를 만들거나 바꾸면 `*Api` 인터페이스, 실제 컨트롤러, mock 컨트롤러를 함께 맞춘다. API 전체를 아직 구현할 수 없으면 실제 컨트롤러는 `NotFoundException`을 던진다(코딩 규칙의 mock).
 - 테이블을 만들면 코딩 규칙의 테이블 쓰기 담당 표에 적는다. 마이그레이션 번호는 `develop`의 마지막 번호 다음이다.
 - `member`, `auth`, `product`, `image`, `terms`, `wish`는 헥사고날 구조다. 다른 도메인에서는 `application.port.inbound`로만 부른다.
 - `@WebMvcTest`에는 `@AutoConfigureMockMvc(addFilters = false)`를 붙인다.

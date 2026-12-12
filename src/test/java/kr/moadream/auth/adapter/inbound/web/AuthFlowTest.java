@@ -129,7 +129,8 @@ class AuthFlowTest {
 
     @Test
     void 없는_제공자는_404다() {
-        assertThat(mvc.get().uri("/v1/auth/oauth2/apple")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/v1/auth/oauth2/apple")).hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
     }
 
     @Test
@@ -620,6 +621,28 @@ class AuthFlowTest {
     @Test
     void API_문서는_로그인_없이_열린다() {
         assertThat(mvc.get().uri("/swagger-ui.html")).hasStatus(HttpStatus.FOUND);
+    }
+
+    @Test
+    void API_문서에_로그인_시작이_있고_로그인과_가입은_한_태그다() {
+        MvcTestResult docs = mvc.get().uri("/v3/api-docs").exchange();
+        String start = "$.paths['/v1/auth/oauth2/{provider}'].get";
+
+        assertThat(docs).hasStatusOk();
+        assertThat(docs).bodyJson().extractingPath(start + ".summary").isEqualTo("로그인 시작");
+        assertThat(docs).bodyJson().extractingPath(start + ".parameters[*].name").asArray()
+                .containsExactly("provider", "returnTo");
+        assertThat(docs).bodyJson().extractingPath(start + ".parameters[0].schema.enum").asArray()
+                .containsExactly("google", "kakao", "naver");
+        assertThat(docs).bodyJson().extractingPath(start + ".parameters[0].in").isEqualTo("path");
+        assertThat(docs).bodyJson().extractingPath(start + ".parameters[0].required").isEqualTo(true);
+        assertThat(docs).bodyJson().extractingPath(start + ".parameters[1].in").isEqualTo("query");
+        assertThat(docs).bodyJson().extractingPath(start + ".parameters[1].required").isEqualTo(false);
+        assertThat(docs).bodyJson().extractingPath(start + ".responses").asMap().containsOnlyKeys("302", "404");
+        for (String operation : new String[] {start, "$.paths['/v1/auth/signup'].get", "$.paths['/v1/auth/signup'].post",
+                "$.paths['/v1/auth/refresh'].post", "$.paths['/v1/auth/logout'].post"}) {
+            assertThat(docs).bodyJson().extractingPath(operation + ".tags").asArray().containsExactly("로그인·가입");
+        }
     }
 
     @Test

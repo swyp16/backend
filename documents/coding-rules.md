@@ -95,7 +95,7 @@ class FundingMockController implements FundingApi {
 }
 ```
 
-API를 만들 때 mock 컨트롤러도 함께 만든다. API 전체를 아직 구현할 수 없으면 `*Api`와 mock 컨트롤러만 먼저 둔다. 이때 실제 서버에는 그 경로가 없어, 로그인하지 않으면 401, 로그인하면 404다. 일부 값만 아직 없으면 실제 컨트롤러를 두고 빠진 값을 API 설명에 적는다([ADR 0034](adr/0034-contract-and-mock-before-implementation.md)). mock 서버의 동작과 mock 데이터 규칙은 [mock 서버](mock.md)에 있다.
+API를 만들 때 mock 컨트롤러도 함께 만든다. API 전체를 아직 구현할 수 없으면 `*Api`, mock 컨트롤러, 그리고 `kr.moadream.common.NotFoundException`을 던지는 실제 컨트롤러를 둔다. 일부 값만 아직 없으면 실제 컨트롤러를 두고 빠진 값을 API 설명에 적는다([ADR 0038](adr/0038-real-controller-404-before-implementation.md)). mock 서버의 동작과 mock 데이터 규칙은 [mock 서버](mock.md)에 있다.
 
 ## 다른 회원의 리소스
 
