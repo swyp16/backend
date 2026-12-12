@@ -160,6 +160,8 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. API 전체를 아직 �
 | `member_terms_agreements` | `terms` | 14-43 |
 | wish_items | wish | 강민철 |
 | account_holder_lookups | funding | 이유훈 |
+| `fundings` | `funding` | 14-58 |
+| `funding_items` | `funding` | 14-58 |
 | banks | 없음. 마이그레이션으로만 넣고 고친다 | 이유훈 |
 | `participation_code_attempts` | `funding` | 14-52 |
 

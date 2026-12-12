@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import kr.moadream.common.crypto.EncryptedStringConverter;
 import kr.moadream.common.persistence.BaseEntity;
+import kr.moadream.funding.application.port.inbound.FundingOpeningException;
 import kr.moadream.funding.domain.AccountHolderLookup;
 import kr.moadream.funding.domain.AccountHolderResult;
 
@@ -39,6 +40,14 @@ class AccountHolderLookupJpaEntity extends BaseEntity {
     private Instant usedAt;
 
     protected AccountHolderLookupJpaEntity() {
+    }
+
+    AccountHolderLookup consume(Instant now) {
+        if (result != AccountHolderResult.VERIFIED || usedAt != null) {
+            throw FundingOpeningException.lookupUnavailable();
+        }
+        usedAt = now;
+        return new AccountHolderLookup(memberId, bankCode, accountNumber, holderName);
     }
 
     static AccountHolderLookupJpaEntity notFound(String memberId, String bankCode) {
