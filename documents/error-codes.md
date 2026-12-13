@@ -7,6 +7,7 @@
 | `ACCOUNT_LOOKUP_IN_PROGRESS` | 409 | 같은 회원의 예금주 조회가 아직 끝나지 않았다 | 조회 버튼을 막아 두고, 먼저 보낸 조회의 결과를 기다린다 |
 | `ACCOUNT_LOOKUP_LIMIT_EXCEEDED` | 429 | 예금주 조회를 하루(KST) 5회 넘게 했다 | 오늘은 더 조회할 수 없고 내일 다시 시도하라고 안내한다. 화면은 미확정 |
 | `BANK_NOT_SUPPORTED` | 400 | 은행 목록(`GET /v1/fundings/banks`)에 없는 은행 코드다 | 은행 목록을 다시 받아 고르게 한다 |
+| `FUNDING_CANCEL_NOT_ALLOWED` | 409 | 마감일이 지났거나 달성·실패로 끝난 펀딩이라 취소할 수 없다 | 취소할 수 없다고 안내하고 펀딩 상세를 다시 불러온다. 화면은 미확정 |
 | `FUNDING_OPEN_INVALID` | 400 | 목표 금액 확인, 받는 사람, 상품 또는 마감일이 개설 조건에 맞지 않는다 | L04에서 입력을 유지하고 값을 확인한다 |
 | `FUNDING_LOOKUP_UNAVAILABLE` | 409 | 예금주 확인 기록을 쓸 수 없거나 같은 기록으로 다른 개설 요청이 성공했다 | L04에서 입력을 유지하고 예금주를 다시 확인한다 |
 | `FUNDING_OPEN_FAILED` | 500 | 펀딩 개설을 저장할 수 없었다 | L04에서 입력을 유지한 채 같은 `lookupId`와 요청으로 다시 제출한다 |
