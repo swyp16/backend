@@ -32,6 +32,8 @@ class FundingEntryMockController implements FundingEntryApi {
             openedLink(FundingOpeningMockController.OPENED_SURPRISE_ID));
 
     private static final Map<String, ParticipationCodeResponse> CODES = Map.of(
+            // 모금 현황 mock(FundingCollectionMockController)이 다시 보여 주는 Mock0Fund001 의 참여코드다.
+            "MOA006", openedCode("Mock0Fund001"),
             "MOA001", new ParticipationCodeResponse("Mock0Fund002", CodeEntryResult.DETAIL,
                     FundingRole.GUEST, FundingStatus.IN_PROGRESS),
             "MOA002", new ParticipationCodeResponse("Mock0Fund012", CodeEntryResult.PARTICIPATION_CLOSED,
