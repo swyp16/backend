@@ -26,7 +26,7 @@ public interface FundingExtensionApi {
                     연타하거나 응답을 잃고 다시 보내도 한 번만 늘어나고, 뒤에 온 요청은 같은 200 응답을 받는다.
                     연장 안내 메일은 아직 보내지 않는다(발송 수단 미정).
 
-                    로그인 필요는 401, 없는 펀딩이거나 개설자가 아니면 404 NOT_FOUND,
+                    로그인 필요는 401, 탈퇴한 회원은 404 MEMBER_NOT_FOUND, 없는 펀딩이거나 개설자가 아니면 404 NOT_FOUND,
                     진행 중이 아니거나 endDate가 지금 마감일과 다르면 409 FUNDING_EXTEND_NOT_ALLOWED,
                     횟수를 다 썼으면 409 FUNDING_EXTEND_LIMIT_EXCEEDED다.
                     mock: Mock0Fund001은 성공(남은 횟수 2), Mock0Fund013은 마지막 연장 성공(남은 횟수 0),
@@ -40,7 +40,7 @@ public interface FundingExtensionApi {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "UNAUTHORIZED",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "NOT_FOUND. 없는 펀딩이거나 개설자가 아니다",
+    @ApiResponse(responseCode = "404", description = "NOT_FOUND(없는 펀딩이거나 개설자가 아니다) 또는 MEMBER_NOT_FOUND",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "FUNDING_EXTEND_NOT_ALLOWED 또는 FUNDING_EXTEND_LIMIT_EXCEEDED",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))

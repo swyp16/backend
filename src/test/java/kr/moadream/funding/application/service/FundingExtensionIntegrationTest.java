@@ -25,6 +25,7 @@ import kr.moadream.funding.application.port.outbound.AccountHolderLookupRecordPo
 import kr.moadream.funding.domain.AccountHolderLookup;
 import kr.moadream.funding.domain.FundingType;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
+import kr.moadream.member.application.port.inbound.WithdrawMemberUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,6 +75,9 @@ class FundingExtensionIntegrationTest {
 
     @Autowired
     ExtendFundingUseCase extension;
+
+    @Autowired
+    WithdrawMemberUseCase withdrawal;
 
     private String owner;
     private String fundingId;
@@ -192,6 +196,15 @@ class FundingExtensionIntegrationTest {
         CLOCK.set(DEADLINE);
         assertSameNotFound(extend(another, fundingId, END_DATE), missing);
         assertSameNotFound(extend(another, fundingId, END_DATE.minusDays(1)), missing);
+    }
+
+    @Test
+    void 탈퇴한_개설자는_남은_토큰으로도_연장하지_못한다() {
+        withdrawal.withdraw(owner);
+
+        assertThat(extend(owner, fundingId, END_DATE)).hasStatus(404).bodyJson()
+                .extractingPath("$.code").isEqualTo("MEMBER_NOT_FOUND");
+        assertThat(funding()).containsEntry("extension_count", 0);
     }
 
     @Test
