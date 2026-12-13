@@ -22,7 +22,7 @@ public interface FundingCancellationApi {
                     이미 모인 금액의 반환은 서비스가 처리하지 않는다. 화면에서 안내만 한다.
                     이미 취소한 펀딩에 다시 보내면 처음 취소한 결과를 그대로 200으로 돌려준다(연타해도 한 번만 처리).
 
-                    로그인 필요는 401, 없는 펀딩이거나 개설자가 아니면 404 NOT_FOUND,
+                    로그인 필요는 401, 탈퇴한 회원은 404 MEMBER_NOT_FOUND, 없는 펀딩이거나 개설자가 아니면 404 NOT_FOUND,
                     마감일이 지났거나 달성·실패로 끝난 펀딩은 409 FUNDING_CANCEL_NOT_ALLOWED다.
                     mock: Mock0Fund001·Mock0Fund013·Mock0Fund014는 취소 성공, Mock0Fund005는 이미 취소한 펀딩(200),
                     Mock0Fund003(달성)·Mock0Fund004(실패)는 409, 그 밖의 ID는 404다. mock은 상태를 저장하지 않는다.
@@ -32,7 +32,7 @@ public interface FundingCancellationApi {
                     schema = @Schema(implementation = CancelFundingResponse.class)))
     @ApiResponse(responseCode = "401", description = "UNAUTHORIZED",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "NOT_FOUND. 없는 펀딩이거나 개설자가 아니다",
+    @ApiResponse(responseCode = "404", description = "NOT_FOUND(없는 펀딩이거나 개설자가 아니다) 또는 MEMBER_NOT_FOUND",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "FUNDING_CANCEL_NOT_ALLOWED",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
