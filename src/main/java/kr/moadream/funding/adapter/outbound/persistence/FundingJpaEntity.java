@@ -11,6 +11,7 @@ import kr.moadream.common.crypto.EncryptedStringConverter;
 import kr.moadream.common.persistence.BaseEntity;
 import kr.moadream.funding.application.port.inbound.OpenFundingUseCase.Result;
 import kr.moadream.funding.application.port.outbound.FundingCancellationPort.Target;
+import kr.moadream.funding.application.port.outbound.FundingExtensionPort;
 import kr.moadream.funding.application.port.outbound.FundingOpeningPort.Draft;
 import kr.moadream.funding.application.port.outbound.FundingOpeningPort.Opened;
 import kr.moadream.funding.domain.FundingStatus;
@@ -39,6 +40,7 @@ class FundingJpaEntity extends BaseEntity {
     private String participationCode;
     private String giftToken;
     private Instant canceledAt;
+    private int extensionCount;
 
     protected FundingJpaEntity() {
     }
@@ -75,5 +77,15 @@ class FundingJpaEntity extends BaseEntity {
     void cancel(Instant now) {
         status = FundingStatus.CANCELED;
         canceledAt = now;
+    }
+
+    FundingExtensionPort.Target extensionTarget() {
+        return new FundingExtensionPort.Target(ownerId, status, goalAmount, endDate, deadlineAt, extensionCount);
+    }
+
+    void extend(LocalDate newEndDate, Instant newDeadlineAt) {
+        endDate = newEndDate;
+        deadlineAt = newDeadlineAt;
+        extensionCount++;
     }
 }

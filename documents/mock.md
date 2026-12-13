@@ -21,6 +21,7 @@ docker compose --profile mock up --build
 - 탈퇴(`DELETE /v1/members/me`)는 아무것도 하지 않고 204를 돌려준다.
 - 내 활동 목록(`GET /v1/fundings/me/**`)은 mock 서버만 예시 데이터를 준다. 펀딩 기능이 들어오기 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
 - 펀딩 개설(`POST /v1/fundings`)은 예금주 확인 mock이 돌려주는 `V1StGXR8Z5jd`를 보내면 C04 응답을 준다. `MockOpenFail`은 500(`FUNDING_OPEN_FAILED`)으로 L04를 확인하는 값이다. 성공 응답은 내 위시 펀딩이 `Mock0Fund013`·`MOA004`, 친구 몰래 펀딩이 `Mock0Fund014`·`MOA005`이고, 이 링크나 코드로 입장 mock을 부르면 개설자(OWNER) 상세(DETAIL)가 열린다.
+- 기간 연장(`POST /v1/fundings/{fundingId}/extension`)은 mock 회원이 연 펀딩만 안다. `Mock0Fund001`은 성공(남은 횟수 2), `Mock0Fund013`은 마지막 연장 성공(남은 횟수 0), `Mock0Fund014`는 409(`FUNDING_EXTEND_LIMIT_EXCEEDED`), `Mock0Fund003`·`004`·`005`는 409(`FUNDING_EXTEND_NOT_ALLOWED`), 그 밖의 ID는 404다. 새 마감일은 보낸 `endDate`에 7일을 더한 날이고, 상태를 저장하지 않는다.
 - 펀딩 취소(`POST /v1/fundings/{fundingId}/cancel`)는 mock 회원이 연 펀딩만 안다. `Mock0Fund001`·`Mock0Fund013`·`Mock0Fund014`는 취소 성공, `Mock0Fund005`는 이미 취소한 펀딩(200), `Mock0Fund003`·`Mock0Fund004`는 409(`FUNDING_CANCEL_NOT_ALLOWED`), 그 밖의 ID는 404다. 상태를 저장하지 않으므로 취소한 뒤에도 다른 mock API의 응답은 그대로다.
 - 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 mock 서버만 정해진 입력값으로 화면 분기를 준다. 실제 입장 연동 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
 - 선물 공개 조회(`GET /v1/fundings/gift/{giftToken}`)는 로그인 없이 부른다. mock 서버만 정해진 토큰으로 화면 분기를 준다. `mock-gift-token-001`은 상품 2개인 친구 몰래 펀딩, `mock-gift-token-002`는 상품 1개인 내 위시 펀딩, `mock-gift-token-wait`는 준비 중(`NOT_READY`)이고 그 밖의 값은 404다. 선물 공개 조회가 들어오기 전까지 실제 서버는 로그인 여부와 상관없이 404(`NOT_FOUND`)다.

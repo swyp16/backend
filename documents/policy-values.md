@@ -22,6 +22,8 @@
 | 목표 금액 최소 1,000원 | `GOAL_MIN_AMOUNT` | FEAT-013 |
 | 펀딩 기간 기본 2주 | `FUNDING_DEFAULT_PERIOD` | FEAT-013 |
 | 펀딩 마감일 최대 개설일 + 6개월 | `FUNDING_MAX_PERIOD` | FEAT-013 |
+| 기간 연장 한 번에 7일 | `FUNDING_EXTENSION_PERIOD` | 기능 요구사항 정리본 v1 D-3 |
+| 기간 연장 최대 3회. 6개월 상한은 연장에 적용하지 않는다 | `FUNDING_EXTENSION_MAX_COUNT` | 기능 요구사항 정리본 v1 D-3 |
 | 참여 금액 최소 1,000원 | `PARTICIPATION_MIN_AMOUNT` | FEAT-015, 11/21 회의 제안. **미확정** |
 | 참여 금액 최대 100만 원 | `PARTICIPATION_MAX_AMOUNT` | FEAT-015, 11/21 회의 제안. **미확정** |
 | 참여코드 6자리 | `PARTICIPATION_CODE_LENGTH` | FEAT-014 |
