@@ -1,0 +1,136 @@
+package kr.moadream.funding.adapter.inbound.web;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import kr.moadream.TestcontainersConfiguration;
+import kr.moadream.common.CommonConfig;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.json.JsonCompareMode;
+import org.springframework.test.web.servlet.MockMvc;
+
+/** 설명에 적은 mock 입력값대로 화면 분기가 나오는지 고정한다. */
+@SpringBootTest(properties = "app.admin.secret-key=mock-profile-test-key")
+@AutoConfigureMockMvc
+@ActiveProfiles("mock")
+@Import(TestcontainersConfiguration.class)
+class FundingCollectionMockApplicationTest {
+
+    @Autowired
+    MockMvc mvc;
+
+    @Autowired
+    Clock clock;
+
+    @Test
+    void 진행_중인_펀딩의_요약은_내_활동_mock과_같은_금액이고_확인_대기를_센다() throws Exception {
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund001"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"fundingId":"Mock0Fund001","title":"지윤 생일 선물","status":"IN_PROGRESS",
+                         "endDate":"%s","remainingDays":4,"goalAmount":189000,"confirmedAmount":87000,
+                         "achievementRate":46,"shortfallAmount":102000,"pendingCount":2,"pendingAmount":50000,
+                         "totalCount":6,"remainingExtensionCount":3,"deadlineBannerVisible":false,
+                         "shareLink":"/f/Mock0Fund001","participationCode":"MOA006"}
+                        """.formatted(today().plusDays(4)), JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void 확인_대기_탭이_기본이고_전체_탭은_확인_대기_나머지_메시지만_순서다() throws Exception {
+        mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund001"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(2))
+                .andExpect(jsonPath("$.items[*].participationId")
+                        .value(Matchers.contains("Mock0Part001", "Mock0Part002")))
+                .andExpect(jsonPath("$.items[0].participantName").value("박서준"))
+                .andExpect(jsonPath("$.items[0].notifiedAt").value("2026-12-10T09:20:00.000000Z"))
+                .andExpect(jsonPath("$.items[0].amount").value(30000))
+                .andExpect(jsonPath("$.items[0].depositStatus").value("PENDING"))
+                .andExpect(jsonPath("$.items[0].message").doesNotExist());
+
+        mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund001").param("tab", "ALL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(6))
+                .andExpect(jsonPath("$.items[*].depositStatus").value(Matchers.contains(
+                        "PENDING", "PENDING", "CONFIRMED", "UNPAID", "CONFIRMED", "MESSAGE_ONLY")));
+
+        mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund001")
+                        .param("tab", "ALL").param("page", "1").param("size", "4"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.hasNext").value(false));
+    }
+
+    @Test
+    void 마감_임박_배너는_남은_기간과_연장_횟수로_정해진다() throws Exception {
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund013"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remainingDays").value(2))
+                .andExpect(jsonPath("$.remainingExtensionCount").value(1))
+                .andExpect(jsonPath("$.deadlineBannerVisible").value(true))
+                .andExpect(jsonPath("$.totalCount").value(0))
+                .andExpect(jsonPath("$.participationCode").value("MOA004"));
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund014"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remainingExtensionCount").value(0))
+                .andExpect(jsonPath("$.deadlineBannerVisible").value(false));
+        mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund013"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void 끝난_펀딩도_조회되고_남은_날_수는_null이다() throws Exception {
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund003"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACHIEVED"))
+                .andExpect(jsonPath("$.endDate").value("2026-12-05"))
+                .andExpect(jsonPath("$.remainingDays").value(Matchers.nullValue()))
+                .andExpect(jsonPath("$.confirmedAmount").value(389000))
+                .andExpect(jsonPath("$.achievementRate").value(100))
+                .andExpect(jsonPath("$.shortfallAmount").value(0));
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund004"))
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.confirmedAmount").value(120000))
+                .andExpect(jsonPath("$.pendingCount").value(1));
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund005"))
+                .andExpect(jsonPath("$.status").value("CANCELED"))
+                .andExpect(jsonPath("$.confirmedAmount").value(50000));
+    }
+
+    @Test
+    void 모르는_펀딩과_다른_사람의_펀딩은_404다() throws Exception {
+        // Mock0Fund002 는 mock 회원이 참여한 다른 사람의 펀딩이다.
+        for (String fundingId : new String[] {"Mock0Fund002", "NoSuchFund01"}) {
+            mvc.perform(get("/v1/fundings/{fundingId}/collection", fundingId))
+                    .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+            mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", fundingId))
+                    .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        }
+    }
+
+    @Test
+    void 요약이_준_참여코드로_입장_mock을_부르면_개설자_상세가_열린다() throws Exception {
+        mvc.perform(post("/v1/fundings/participation-code").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"MOA006\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fundingId").value("Mock0Fund001"))
+                .andExpect(jsonPath("$.role").value("OWNER"));
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(clock.withZone(CommonConfig.KST));
+    }
+}
