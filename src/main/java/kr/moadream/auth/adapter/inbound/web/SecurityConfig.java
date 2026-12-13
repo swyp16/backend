@@ -108,6 +108,7 @@ class SecurityConfig {
                 path.matcher(HttpMethod.POST, "/v1/auth/refresh"),
                 path.matcher(HttpMethod.POST, "/v1/auth/logout"),
                 path.matcher(HttpMethod.GET, "/v1/terms/**"),
+                path.matcher(HttpMethod.GET, "/v1/fundings/gift/**"),
                 path.matcher(HttpMethod.GET, "/v1/support/faqs"),
                 path.matcher(HttpMethod.GET, "/images/**"));
     }
