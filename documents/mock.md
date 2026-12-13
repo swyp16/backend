@@ -22,6 +22,7 @@ docker compose --profile mock up --build
 - 내 활동 목록(`GET /v1/fundings/me/**`)은 mock 서버만 예시 데이터를 준다. 펀딩 기능이 들어오기 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
 - 펀딩 개설(`POST /v1/fundings`)은 예금주 확인 mock이 돌려주는 `V1StGXR8Z5jd`를 보내면 C04 응답을 준다. `MockOpenFail`은 500(`FUNDING_OPEN_FAILED`)으로 L04를 확인하는 값이다. 성공 응답은 내 위시 펀딩이 `Mock0Fund013`·`MOA004`, 친구 몰래 펀딩이 `Mock0Fund014`·`MOA005`이고, 이 링크나 코드로 입장 mock을 부르면 개설자(OWNER) 상세(DETAIL)가 열린다.
 - 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 mock 서버만 정해진 입력값으로 화면 분기를 준다. 실제 입장 연동 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
+- 선물 공개 조회(`GET /v1/fundings/gift/{giftToken}`)는 로그인 없이 부른다. mock 서버만 정해진 토큰으로 화면 분기를 준다. `mock-gift-token-001`은 상품 2개인 친구 몰래 펀딩, `mock-gift-token-002`는 상품 1개인 내 위시 펀딩, `mock-gift-token-wait`는 준비 중(`NOT_READY`)이고 그 밖의 값은 404다. 선물 공개 조회가 들어오기 전까지 실제 서버는 로그인 여부와 상관없이 404(`NOT_FOUND`)다.
 - 요청 검증(`@Valid`)은 실제 서버와 같다. 형식이 틀리면 400이다.
 
 ## mock 컨트롤러 작성
