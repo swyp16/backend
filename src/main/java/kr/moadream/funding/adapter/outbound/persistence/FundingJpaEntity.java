@@ -7,10 +7,13 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import kr.moadream.common.CommonConfig;
 import kr.moadream.common.crypto.EncryptedStringConverter;
 import kr.moadream.common.persistence.BaseEntity;
 import kr.moadream.funding.application.port.inbound.OpenFundingUseCase.Result;
+import kr.moadream.funding.application.port.inbound.ReadAdminFundingUseCase.Item;
+import kr.moadream.funding.application.port.outbound.AdminFundingPort;
 import kr.moadream.funding.application.port.outbound.FundingCancellationPort.Target;
 import kr.moadream.funding.application.port.outbound.FundingExtensionPort;
 import kr.moadream.funding.application.port.outbound.FundingOpeningPort.Draft;
@@ -89,5 +92,12 @@ class FundingJpaEntity extends BaseEntity {
         endDate = newEndDate;
         deadlineAt = newDeadlineAt;
         extensionCount++;
+    }
+
+    AdminFundingPort.StoredDetail adminDetail(List<Item> items) {
+        return new AdminFundingPort.StoredDetail(
+                new AdminFundingPort.Stored(getId(), type, status, recipientName, ownerId, goalAmount, endDate,
+                        deadlineAt, getCreatedAt()),
+                extensionCount, canceledAt, participationCode, bankCode, accountNumber, holderName, items);
     }
 }
