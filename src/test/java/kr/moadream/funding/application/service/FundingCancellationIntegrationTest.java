@@ -152,7 +152,8 @@ class FundingCancellationIntegrationTest {
     }
 
     @Test
-    void 참여_마감_상태에서도_취소할_수_있다() {
+    void 저장된_상태가_참여_마감이어도_취소할_수_있다() {
+        // 참여 마감은 참여 내역으로 계산하는 상태다. 참여 내역으로 만드는 테스트는 참여 테이블(14-65)이 들어온 뒤에 더한다.
         jdbc.sql("UPDATE fundings SET status = 'PARTICIPATION_CLOSED' WHERE id = ?").param(fundingId).update();
         assertThat(cancel(owner, fundingId)).hasStatusOk();
         assertThat(funding()).containsEntry("status", "CANCELED");
