@@ -25,6 +25,7 @@ import kr.moadream.funding.application.port.outbound.AccountHolderLookupRecordPo
 import kr.moadream.funding.domain.AccountHolderLookup;
 import kr.moadream.funding.domain.FundingType;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
+import kr.moadream.member.application.port.inbound.WithdrawMemberUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +74,9 @@ class FundingCancellationIntegrationTest {
 
     @Autowired
     CancelFundingUseCase cancellation;
+
+    @Autowired
+    WithdrawMemberUseCase withdrawal;
 
     private String owner;
     private String fundingId;
@@ -172,6 +176,16 @@ class FundingCancellationIntegrationTest {
         CLOCK.set(NOW);
         assertThat(cancel(owner, fundingId)).hasStatusOk();
         assertSameNotFound(cancel(another, fundingId), missing);
+    }
+
+    @Test
+    void 탈퇴한_개설자는_남은_토큰으로도_취소하지_못한다() {
+        withdrawal.withdraw(owner);
+
+        assertThat(cancel(owner, fundingId)).hasStatus(404).bodyJson()
+                .extractingPath("$.code").isEqualTo("MEMBER_NOT_FOUND");
+        assertThat(funding()).containsEntry("status", "IN_PROGRESS");
+        assertThat(canceledAt()).isNull();
     }
 
     @Test
