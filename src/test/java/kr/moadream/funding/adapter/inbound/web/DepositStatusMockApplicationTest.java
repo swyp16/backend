@@ -1,5 +1,7 @@
 package kr.moadream.funding.adapter.inbound.web;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -91,5 +93,16 @@ class DepositStatusMockApplicationTest {
         return mvc.perform(patch("/v1/fundings/{fundingId}/participations/{participationId}/deposit-status",
                 fundingId, participationId).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"depositStatus\":\"%s\"}".formatted(decision)));
+    }
+
+    @Test
+    void Swagger에_응답_코드와_필드_설명이_노출된다() throws Exception {
+        String path = "$.paths['/v1/fundings/{fundingId}/participations/{participationId}/deposit-status'].patch";
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(path + ".responses['409']").exists())
+                .andExpect(jsonPath(path + ".responses['404'].description").value(containsString("MEMBER_NOT_FOUND")))
+                .andExpect(jsonPath("$.components.schemas.ChangeDepositStatusResponse.properties"
+                        + ".fundingStatus.description").value(containsString("ACHIEVED")));
     }
 }
