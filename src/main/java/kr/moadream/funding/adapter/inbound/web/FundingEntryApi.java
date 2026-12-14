@@ -51,7 +51,7 @@ public interface FundingEntryApi {
                     + "맞혀도 횟수가 처음으로 돌아간다. code 가 없으면 400 BAD_REQUEST 다.\n\n"
                     + "mock 서버: MOA001 은 DETAIL(Mock0Fund002), MOA002 는 PARTICIPATION_CLOSED(Mock0Fund012), "
                     + "MOA003 은 CLOSED(Mock0Fund006, ACHIEVED), MOA004(Mock0Fund013)·MOA005(Mock0Fund014)는 개설 mock 으로 "
-                    + "막 연 펀딩(OWNER, DETAIL), LOCKED 는 429(막 잠긴 상태의 남은 시간), 그 밖의 값과 "
+                    + "막 연 펀딩(OWNER, DETAIL), MOA006 은 모금 현황 mock 의 내 펀딩(Mock0Fund001, OWNER, DETAIL), LOCKED 는 429(막 잠긴 상태의 남은 시간), 그 밖의 값과 "
                     + "fundingId 가 다른 경우는 400 PARTICIPATION_CODE_INVALID 다.")
     @PostMapping("/participation-code")
     ParticipationCodeResponse submitCode(@LoginMemberId String memberId,
