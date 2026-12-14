@@ -15,7 +15,8 @@ public final class Policy {
     public static final long GOAL_MIN_AMOUNT = 1_000;
     public static final Period FUNDING_DEFAULT_PERIOD = Period.ofWeeks(2);
     public static final Period FUNDING_MAX_PERIOD = Period.ofMonths(6);
-    public static final Period FUNDING_EXTENSION_PERIOD = Period.ofDays(7);
+    public static final int FUNDING_EXTENSION_DAYS = 7;
+    public static final Period FUNDING_EXTENSION_PERIOD = Period.ofDays(FUNDING_EXTENSION_DAYS);
     public static final int FUNDING_EXTENSION_MAX_COUNT = 3;
 
     // 참여 (금액 범위는 미확정)
