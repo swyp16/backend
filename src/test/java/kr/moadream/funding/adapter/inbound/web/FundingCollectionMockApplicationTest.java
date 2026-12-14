@@ -7,7 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import kr.moadream.TestcontainersConfiguration;
 import kr.moadream.common.CommonConfig;
 import org.hamcrest.Matchers;
@@ -18,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -31,8 +34,13 @@ class FundingCollectionMockApplicationTest {
     @Autowired
     MockMvc mvc;
 
-    @Autowired
+    /** 요청과 기대값이 같은 날짜를 보게 시계를 고정한다. UTC 로는 12/10 이지만 KST 로는 12/11 00:30 이다. */
+    @TestBean
     Clock clock;
+
+    static Clock clock() {
+        return Clock.fixed(Instant.parse("2026-12-10T15:30:00Z"), ZoneOffset.UTC);
+    }
 
     @Test
     void 진행_중인_펀딩의_요약은_내_활동_mock과_같은_금액이고_확인_대기를_센다() throws Exception {
