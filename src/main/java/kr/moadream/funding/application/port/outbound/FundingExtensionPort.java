@@ -15,8 +15,9 @@ public interface FundingExtensionPort {
 
     /**
      * @param storedStatus 저장된 상태. 지금 상태는 FundingProgressCalculator 로 계산한다
+     * @param openedDate   개설한 날(KST). 최대 기간은 이날부터 센다
      */
     record Target(String ownerId, FundingStatus storedStatus, long goalAmount, LocalDate endDate,
-            Instant deadlineAt, int extensionCount) {
+            Instant deadlineAt, int extensionCount, LocalDate openedDate) {
     }
 }
