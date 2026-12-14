@@ -50,7 +50,7 @@ class FundingCollectionMockApplicationTest {
                         {"fundingId":"Mock0Fund001","title":"지윤 생일 선물","status":"IN_PROGRESS",
                          "endDate":"%s","remainingDays":4,"goalAmount":189000,"confirmedAmount":87000,
                          "achievementRate":46,"shortfallAmount":102000,"pendingCount":2,"pendingAmount":50000,"confirmedCount":2,
-                         "totalCount":6,"remainingExtensionCount":3,"deadlineBannerVisible":false,
+                         "totalCount":6,"remainingExtensionCount":3,"extendable":true,"deadlineBannerVisible":false,
                          "shareLink":"/f/Mock0Fund001","participationCode":"MOA006"}
                         """.formatted(today().plusDays(4)), JsonCompareMode.STRICT));
     }
@@ -105,12 +105,14 @@ class FundingCollectionMockApplicationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.remainingDays").value(2))
                 .andExpect(jsonPath("$.remainingExtensionCount").value(1))
+                .andExpect(jsonPath("$.extendable").value(true))
                 .andExpect(jsonPath("$.deadlineBannerVisible").value(true))
                 .andExpect(jsonPath("$.totalCount").value(0))
                 .andExpect(jsonPath("$.participationCode").value("MOA004"));
         mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund014"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.remainingExtensionCount").value(0))
+                .andExpect(jsonPath("$.extendable").value(false))
                 .andExpect(jsonPath("$.deadlineBannerVisible").value(false));
         mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund013"))
                 .andExpect(status().isOk())
@@ -126,6 +128,9 @@ class FundingCollectionMockApplicationTest {
                 .andExpect(jsonPath("$.remainingDays").value(Matchers.nullValue()))
                 .andExpect(jsonPath("$.confirmedAmount").value(389000))
                 .andExpect(jsonPath("$.achievementRate").value(100))
+                // 끝난 펀딩은 횟수가 남아 있어도 연장할 수 없다.
+                .andExpect(jsonPath("$.remainingExtensionCount").value(3))
+                .andExpect(jsonPath("$.extendable").value(false))
                 .andExpect(jsonPath("$.shortfallAmount").value(0));
         mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund004"))
                 .andExpect(jsonPath("$.status").value("FAILED"))

@@ -34,14 +34,16 @@ class FundingCollectionMockController implements FundingCollectionApi {
         boolean inProgress = funding.status() == FundingStatus.IN_PROGRESS;
         LocalDate endDate = inProgress
                 ? LocalDate.now(clock.withZone(CommonConfig.KST)).plusDays(funding.daysToEnd()) : funding.endDate();
-        boolean deadlineBannerVisible = inProgress && funding.daysToEnd() <= Policy.FUNDING_DEADLINE_SOON_DAYS
-                && shortfallAmount > 0 && funding.remainingExtensionCount() > 0;
+        // mock 은 개설일을 모르므로 최대 기간은 보지 않고 횟수만 본다.
+        boolean extendable = inProgress && funding.remainingExtensionCount() > 0;
+        boolean deadlineBannerVisible = extendable && funding.daysToEnd() <= Policy.FUNDING_DEADLINE_SOON_DAYS
+                && shortfallAmount > 0;
         return new FundingCollectionResponse(funding.id(), funding.title(), funding.status(), endDate,
                 funding.status().isFinal() ? null : funding.daysToEnd(), funding.goalAmount(), confirmedAmount,
                 confirmedAmount * 100 / funding.goalAmount(), shortfallAmount,
                 count(funding, DepositStatus.PENDING), sum(funding, DepositStatus.PENDING),
                 count(funding, DepositStatus.CONFIRMED),
-                funding.participations().size(), funding.remainingExtensionCount(), deadlineBannerVisible,
+                funding.participations().size(), funding.remainingExtensionCount(), extendable, deadlineBannerVisible,
                 "/f/" + funding.id(), funding.participationCode());
     }
 
