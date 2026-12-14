@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -64,7 +65,7 @@ class FundingCollectionMockApplicationTest {
                         .value(Matchers.contains("Mock0Part001", "Mock0Part002")))
                 .andExpect(jsonPath("$.items[0].participantName").value("박서준"))
                 .andExpect(jsonPath("$.items[0].notifiedAt").value("2026-12-10T09:20:00.000000Z"))
-                .andExpect(jsonPath("$.items[0].amount").value(30000))
+                .andExpect(jsonPath("$.items[0].notifiedAmount").value(30000))
                 .andExpect(jsonPath("$.items[0].depositStatus").value("PENDING"))
                 .andExpect(jsonPath("$.items[0].message").doesNotExist());
 
@@ -93,7 +94,7 @@ class FundingCollectionMockApplicationTest {
                         .param("tab", "CONFIRMED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCount").value(1))
-                .andExpect(jsonPath("$.items[0].amount").value(120000));
+                .andExpect(jsonPath("$.items[0].notifiedAmount").value(120000));
         mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund004"))
                 .andExpect(jsonPath("$.confirmedCount").value(1))
                 .andExpect(jsonPath("$.confirmedAmount").value(120000));
@@ -159,6 +160,30 @@ class FundingCollectionMockApplicationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fundingId").value("Mock0Fund001"))
                 .andExpect(jsonPath("$.role").value("OWNER"));
+    }
+
+    @Test
+    void 끝난_펀딩의_요약이_준_공유_링크와_참여코드도_입장_mock이_안다() throws Exception {
+        String[][] ended = {{"Mock0Fund003", "ACHIEVED"}, {"Mock0Fund004", "FAILED"}, {"Mock0Fund005", "CANCELED"}};
+        for (String[] funding : ended) {
+            String summary = mvc.perform(get("/v1/fundings/{fundingId}/collection", funding[0]))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.shareLink").value("/f/" + funding[0]))
+                    .andReturn().getResponse().getContentAsString();
+            String code = JsonPath.read(summary, "$.participationCode");
+
+            mvc.perform(get("/v1/fundings/{fundingId}/entry", funding[0]))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.result").value("ENDED_DETAIL"))
+                    .andExpect(jsonPath("$.role").value("OWNER"))
+                    .andExpect(jsonPath("$.status").value(funding[1]));
+            mvc.perform(post("/v1/fundings/participation-code").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"code\":\"" + code + "\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.fundingId").value(funding[0]))
+                    .andExpect(jsonPath("$.result").value("CLOSED"))
+                    .andExpect(jsonPath("$.role").value("OWNER"));
+        }
     }
 
     @Test

@@ -26,6 +26,10 @@ class FundingEntryMockController implements FundingEntryApi {
                     FundingRole.GUEST, FundingStatus.PARTICIPATION_CLOSED),
             "Mock0Fund006", new FundingLinkEntryResponse("Mock0Fund006", LinkEntryResult.ENDED_DETAIL,
                     FundingRole.GUEST, FundingStatus.ACHIEVED),
+            // 모금 현황 mock 이 공유 링크를 다시 보여 주는 끝난 펀딩이다. mock 회원이 개설자다.
+            "Mock0Fund003", endedLink("Mock0Fund003", FundingStatus.ACHIEVED),
+            "Mock0Fund004", endedLink("Mock0Fund004", FundingStatus.FAILED),
+            "Mock0Fund005", endedLink("Mock0Fund005", FundingStatus.CANCELED),
             FundingOpeningMockController.OPENED_MY_WISH_ID,
             openedLink(FundingOpeningMockController.OPENED_MY_WISH_ID),
             FundingOpeningMockController.OPENED_SURPRISE_ID,
@@ -34,6 +38,9 @@ class FundingEntryMockController implements FundingEntryApi {
     private static final Map<String, ParticipationCodeResponse> CODES = Map.of(
             // 모금 현황 mock(FundingCollectionMockController)이 다시 보여 주는 Mock0Fund001 의 참여코드다.
             "MOA006", openedCode("Mock0Fund001"),
+            "MOA007", endedCode("Mock0Fund003", FundingStatus.ACHIEVED),
+            "MOA008", endedCode("Mock0Fund004", FundingStatus.FAILED),
+            "MOA009", endedCode("Mock0Fund005", FundingStatus.CANCELED),
             "MOA001", new ParticipationCodeResponse("Mock0Fund002", CodeEntryResult.DETAIL,
                     FundingRole.GUEST, FundingStatus.IN_PROGRESS),
             "MOA002", new ParticipationCodeResponse("Mock0Fund012", CodeEntryResult.PARTICIPATION_CLOSED,
@@ -56,6 +63,15 @@ class FundingEntryMockController implements FundingEntryApi {
     private static ParticipationCodeResponse openedCode(String fundingId) {
         return new ParticipationCodeResponse(fundingId, CodeEntryResult.DETAIL, FundingRole.OWNER,
                 FundingStatus.IN_PROGRESS);
+    }
+
+    /** 내가 연 끝난 펀딩. 링크로는 종료 상세, 참여코드로는 마감 안내다. */
+    private static FundingLinkEntryResponse endedLink(String fundingId, FundingStatus status) {
+        return new FundingLinkEntryResponse(fundingId, LinkEntryResult.ENDED_DETAIL, FundingRole.OWNER, status);
+    }
+
+    private static ParticipationCodeResponse endedCode(String fundingId, FundingStatus status) {
+        return new ParticipationCodeResponse(fundingId, CodeEntryResult.CLOSED, FundingRole.OWNER, status);
     }
 
     @Override
