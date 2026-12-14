@@ -56,10 +56,10 @@ class SmtpMailAdapter implements MailSenderPort {
     }
 
     @Override
-    public void send(String to, String subject, String html) {
+    public boolean send(String to, String subject, String html) {
         if (restrictRecipients && !allowedRecipients.contains(normalize(to))) {
             log.info("허용한 주소가 아니라 메일을 보내지 않았습니다(app.mail.restrict-recipients).");
-            return;
+            return false;
         }
         MimeMessage message = sender.createMimeMessage();
         try {
@@ -72,6 +72,7 @@ class SmtpMailAdapter implements MailSenderPort {
             throw new MailPreparationException("메일을 만들지 못했습니다.", e);
         }
         sender.send(message);
+        return true;
     }
 
     private static String normalize(String address) {

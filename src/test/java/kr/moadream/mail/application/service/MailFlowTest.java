@@ -44,7 +44,7 @@ class MailFlowTest {
         Thread[] senderThread = new Thread[1];
         willAnswer(invocation -> {
             senderThread[0] = Thread.currentThread();
-            return null;
+            return true;
         }).given(sender).send(any(), any(), any());
 
         transactions.executeWithoutResult(status -> mails.send(MAIL));
