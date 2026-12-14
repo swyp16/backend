@@ -55,6 +55,8 @@ docker compose --profile mock up --build
 
 `develop`, `production`은 예금주 조회에 에이픽(apick)을 부른다. 확인된 조회마다 포인트가 든다. 인증키를 `APICK_API_KEY`로 넣어야 앱이 뜬다. 그 밖의 프로필은 실제로 조회하지 않는다([ADR 0037](documents/adr/0037-account-holder-lookup.md)).
 
+`develop`, `production`은 메일을 Resend SMTP로 보낸다. API 키를 `SPRING_MAIL_PASSWORD`로 넣는다. 없어도 앱은 뜨지만 메일은 나가지 않는다. `develop`은 `APP_MAIL_ALLOWED_RECIPIENTS`에 쉼표로 넣은 주소로만 보내고, 비우면 아무에게도 보내지 않는다. 그 밖의 프로필은 실제로 보내지 않는다([ADR 0039](documents/adr/0039-mail-via-resend-smtp.md)).
+
 프론트처럼 다른 Origin에서 부르려면 그 Origin을 `APP_CORS_ALLOWED_ORIGINS`에 쉼표로 넣는다. `*` 패턴을 쓸 수 있고, 비우면 허용하지 않는다. mock 서버는 `http://localhost:5173`(Vite 기본 포트)을 허용한다.
 
 ## 문서

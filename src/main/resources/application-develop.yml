@@ -10,3 +10,8 @@ app:
     base-url: https://dev-api.moadream.kr/images
   account-holder:
     provider: apick
+  mail:
+    provider: smtp
+    # develop 은 허용한 주소(팀원)로만 보낸다. 주소는 서버 환경변수로 넣는다(쉼표로 구분). 비어 있으면 아무에게도 보내지 않는다.
+    restrict-recipients: true
+    allowed-recipients: ${APP_MAIL_ALLOWED_RECIPIENTS:}

@@ -21,6 +21,18 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  mail:
+    # Resend SMTP(ADR 0039). 비밀번호(API 키)는 환경변수 SPRING_MAIL_PASSWORD 로 넣는다.
+    # app.mail.provider 가 smtp 일 때만 실제로 접속한다.
+    host: smtp.resend.com
+    port: 465
+    username: resend
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.ssl.enable]": true
+      "[mail.smtp.connectiontimeout]": 3000 # ms
+      "[mail.smtp.timeout]": 5000 # ms
+      "[mail.smtp.writetimeout]": 5000 # ms
   security:
     oauth2:
       client:
@@ -75,8 +87,17 @@ app:
     provider: fake
   apick:
     api-key: ${APICK_API_KEY:}
+  mail:
+    # log 는 실제로 보내지 않고, smtp 는 Resend 로 보낸다(develop, production).
+    provider: log
+    from-address: no-reply@moadream.kr
+    from-name: 모아드림
 
 management:
+  health:
+    mail:
+      # 헬스 체크가 SMTP 접속에 묶이지 않게 한다. 메일 서버가 느리거나 키가 없어도 배포는 된다.
+      enabled: false
   endpoints:
     web:
       exposure:

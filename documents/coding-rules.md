@@ -136,6 +136,16 @@ API를 만들 때 mock 컨트롤러도 함께 만든다. API 전체를 아직 �
 - **로그:** 요청 본문과 이 값을 로그에 남기지 않는다. 예외 메시지에도 넣지 않는다.
 - **키:** 환경변수 `APP_CRYPTO_KEYS`, `APP_CRYPTO_ACTIVE_KEY_ID`로 넣는다. 교체 절차는 ADR 0026에 있다.
 
+## 메일
+
+[ADR 0039](adr/0039-mail-via-resend-smtp.md)를 따른다.
+
+- **발송:** `kr.moadream.mail.application.port.inbound.SendMailUseCase.send(Mail)`로만 보낸다. `JavaMailSender`를 직접 쓰지 않는다.
+- **시점:** 트랜잭션 안에서 불러도 된다. 커밋된 뒤 다른 스레드에서 나가고, 롤백되면 나가지 않는다. 실패해도 예외가 올라오지 않고 다시 보내지도 않는다.
+- **받는 사람:** 한 통에 한 명이다. 여러 명이면 사람마다 부른다.
+- **템플릿:** `src/main/resources/mail/{이름}.html`에 두고 `{{이름}}` 자리에 값을 넣는다. 값은 HTML로 해석되지 않게 바뀌어 들어간다. 템플릿마다 값을 채워 그려 보는 테스트를 둔다.
+- **로그:** 메일 주소, 제목, 본문을 로그와 예외 메시지에 넣지 않는다.
+
 ## DB
 
 - **스키마 변경:** Flyway로 한다(`src/main/resources/db/migration/V{번호}__{설명}.sql`, 하위 폴더도 된다). 번호는 `develop`의 마지막 번호 다음이고, 열린 PR끼리 겹치면 나중에 머지하는 쪽이 rebase하며 번호를 올린다. 앱은 스키마를 만들지 않고 검증만 한다(`ddl-auto: validate`).
