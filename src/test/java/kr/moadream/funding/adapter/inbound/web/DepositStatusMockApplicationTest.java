@@ -33,7 +33,7 @@ class DepositStatusMockApplicationTest {
     void 확인_대기를_확인_완료로_바꾸면_모인_금액이_늘고_확인_대기가_줄어든다() throws Exception {
         change("Mock0Fund001", "Mock0Part001", "CONFIRMED").andExpect(status().isOk()).andExpect(content().json("""
                 {"participationId":"Mock0Part001","participantName":"박서준","depositStatus":"CONFIRMED",
-                 "confirmedAmount":117000,"achievementRate":61,"pendingCount":1,"pendingAmount":20000,
+                 "confirmedAmount":117000,"achievementRate":61,"pendingCount":1,"pendingAmount":20000,"confirmedCount":3,
                  "fundingStatus":"IN_PROGRESS"}""", JsonCompareMode.STRICT));
     }
 

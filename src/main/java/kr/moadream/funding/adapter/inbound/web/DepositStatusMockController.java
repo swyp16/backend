@@ -39,7 +39,8 @@ class DepositStatusMockController implements DepositStatusApi {
         return new ChangeDepositStatusResponse(participationId, target.participantName(), changed, confirmedAmount,
                 confirmedAmount * 100 / funding.goalAmount(),
                 after.stream().filter(row -> row.depositStatus() == DepositStatus.PENDING).count(),
-                sum(after, DepositStatus.PENDING), status);
+                sum(after, DepositStatus.PENDING),
+                after.stream().filter(row -> row.depositStatus() == DepositStatus.CONFIRMED).count(), status);
     }
 
     private static boolean allowed(DepositStatus from, DepositStatus to) {

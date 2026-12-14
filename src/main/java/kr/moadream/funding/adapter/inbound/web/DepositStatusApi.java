@@ -23,7 +23,7 @@ public interface DepositStatusApi {
                     허용하는 변경은 확인 대기 → 확인 완료, 확인 대기 → 미입금, 미입금 → 확인 완료 세 가지다.
                     이미 그 상태인 건에 같은 값을 다시 보내면 아무것도 바꾸지 않고 지금 값을 200으로 돌려준다
                     (연타해도 한 번만 반영). 끝난 펀딩(달성·실패·취소)에 남은 확인 대기 건도 바꿀 수 있다.
-                    응답의 금액·건수·펀딩 상태로 모금 현황 요약을 고치고, participantName 으로 토스트를 띄운다.
+                    응답의 금액·건수(pendingCount, confirmedCount)·펀딩 상태로 모금 현황 요약과 탭 건수를 고치고, participantName 으로 토스트를 띄운다.
                     참여 기능이 들어오기 전까지 실제 서버는 로그인하면 항상 404를 준다.
 
                     로그인 필요는 401, 탈퇴한 회원은 404 MEMBER_NOT_FOUND, 잘못된 depositStatus 는 400 BAD_REQUEST,
