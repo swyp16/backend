@@ -15,6 +15,7 @@ public record ChangeDepositStatusResponse(
         @Schema(description = "남은 확인 대기 건수") long pendingCount,
         @Schema(description = "남은 확인 대기 금액의 합(원)") long pendingAmount,
         @Schema(description = "바꾼 뒤의 확인 완료 건수. 확인 완료 탭의 건수다") long confirmedCount,
-        @Schema(description = "바꾼 뒤의 펀딩 상태. 확인 완료로 목표에 닿으면 ACHIEVED, 미입금으로 바꿔 한도가 생기면 "
-                + "PARTICIPATION_CLOSED 에서 IN_PROGRESS 로 돌아갈 수 있다") FundingStatus fundingStatus) {
+        @Schema(description = "바꾼 뒤의 펀딩 상태. 진행 중인 펀딩이 확인 완료로 목표에 닿으면 "
+                + "ACHIEVED, 미입금으로 바꿔 한도가 생기면 PARTICIPATION_CLOSED 에서 IN_PROGRESS 로 돌아갈 수 있다. "
+                + "실패·취소로 끝난 펀딩이 목표에 닿을 때의 상태는 미확정이고, mock 은 끝난 상태를 그대로 준다") FundingStatus fundingStatus) {
 }
