@@ -49,7 +49,7 @@ class FundingCollectionMockApplicationTest {
                 .andExpect(content().json("""
                         {"fundingId":"Mock0Fund001","title":"지윤 생일 선물","status":"IN_PROGRESS",
                          "endDate":"%s","remainingDays":4,"goalAmount":189000,"confirmedAmount":87000,
-                         "achievementRate":46,"shortfallAmount":102000,"pendingCount":2,"pendingAmount":50000,
+                         "achievementRate":46,"shortfallAmount":102000,"pendingCount":2,"pendingAmount":50000,"confirmedCount":2,
                          "totalCount":6,"remainingExtensionCount":3,"deadlineBannerVisible":false,
                          "shareLink":"/f/Mock0Fund001","participationCode":"MOA006"}
                         """.formatted(today().plusDays(4)), JsonCompareMode.STRICT));
@@ -79,6 +79,24 @@ class FundingCollectionMockApplicationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.hasNext").value(false));
+    }
+
+    @Test
+    void 확인_완료_탭은_확인_완료_건만_주고_건수는_요약의_confirmedCount와_같다() throws Exception {
+        mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund001")
+                        .param("tab", "CONFIRMED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(2))
+                .andExpect(jsonPath("$.items[*].depositStatus").value(Matchers.contains("CONFIRMED", "CONFIRMED")));
+        // 실패한 펀딩의 돌려줄 사람 목록이다.
+        mvc.perform(get("/v1/fundings/{fundingId}/collection/participations", "Mock0Fund004")
+                        .param("tab", "CONFIRMED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(1))
+                .andExpect(jsonPath("$.items[0].amount").value(120000));
+        mvc.perform(get("/v1/fundings/{fundingId}/collection", "Mock0Fund004"))
+                .andExpect(jsonPath("$.confirmedCount").value(1))
+                .andExpect(jsonPath("$.confirmedAmount").value(120000));
     }
 
     @Test
