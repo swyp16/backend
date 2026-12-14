@@ -80,7 +80,7 @@ class FundingCollectionMockController implements FundingCollectionApi {
 
     private static long sum(Funding funding, DepositStatus status) {
         return funding.participations().stream().filter(row -> row.depositStatus() == status)
-                .mapToLong(CollectionParticipationResponse::amount).sum();
+                .mapToLong(CollectionParticipationResponse::notifiedAmount).sum();
     }
 
     private static long count(Funding funding, DepositStatus status) {
