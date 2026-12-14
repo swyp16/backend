@@ -20,6 +20,8 @@ public record FundingCollectionResponse(
         @Schema(description = "목표까지 남은 금액(원). 목표를 채웠으면 0") long shortfallAmount,
         @Schema(description = "확인 대기 건수. 확인 대기 탭의 건수이자 배너(D01-3)의 건수다") long pendingCount,
         @Schema(description = "확인 대기 금액의 합(원)") long pendingAmount,
+        @Schema(description = "확인 완료 건수. 확인 완료 탭의 건수이자, 끝난 펀딩에서는 돌려줄 사람 수(D01-F)다. "
+                + "금액의 합은 confirmedAmount 다") long confirmedCount,
         @Schema(description = "전체 탭의 건수. 메시지만 남긴 건도 센다") long totalCount,
         @Schema(description = "남은 기간 연장 횟수. 0이면 더 연장할 수 없다") int remainingExtensionCount,
         @Schema(description = "마감 임박 배너(D01-10)를 보여 줄지. 진행 중이고, 남은 기간이 3일 이하이고, "

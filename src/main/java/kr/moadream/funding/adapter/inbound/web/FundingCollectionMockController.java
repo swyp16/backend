@@ -40,6 +40,7 @@ class FundingCollectionMockController implements FundingCollectionApi {
                 funding.status().isFinal() ? null : funding.daysToEnd(), funding.goalAmount(), confirmedAmount,
                 confirmedAmount * 100 / funding.goalAmount(), shortfallAmount,
                 count(funding, DepositStatus.PENDING), sum(funding, DepositStatus.PENDING),
+                count(funding, DepositStatus.CONFIRMED),
                 funding.participations().size(), funding.remainingExtensionCount(), deadlineBannerVisible,
                 "/f/" + funding.id(), funding.participationCode());
     }
@@ -48,7 +49,11 @@ class FundingCollectionMockController implements FundingCollectionApi {
     public PageResponse<CollectionParticipationResponse> listParticipations(String memberId, String fundingId,
             CollectionTab tab, PageQuery query) {
         List<CollectionParticipationResponse> all = find(fundingId).participations().stream()
-                .filter(row -> tab == CollectionTab.ALL || row.depositStatus() == DepositStatus.PENDING)
+                .filter(row -> switch (tab) {
+                    case PENDING -> row.depositStatus() == DepositStatus.PENDING;
+                    case CONFIRMED -> row.depositStatus() == DepositStatus.CONFIRMED;
+                    case ALL -> true;
+                })
                 // 안정 정렬이라 묶음 안에서는 고정 데이터의 순서(송금 알림 시각 내림차순)가 그대로 남는다.
                 .sorted(Comparator.comparingInt(row -> group(row.depositStatus())))
                 .toList();
