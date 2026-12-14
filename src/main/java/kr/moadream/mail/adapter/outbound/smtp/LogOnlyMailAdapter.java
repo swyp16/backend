@@ -14,7 +14,8 @@ class LogOnlyMailAdapter implements MailSenderPort {
     private static final Logger log = LoggerFactory.getLogger(LogOnlyMailAdapter.class);
 
     @Override
-    public void send(String to, String subject, String html) {
+    public boolean send(String to, String subject, String html) {
         log.info("메일을 실제로 보내지 않았습니다(app.mail.provider=log).");
+        return false;
     }
 }
