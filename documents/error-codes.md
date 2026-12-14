@@ -11,7 +11,7 @@
 | `FUNDING_OPEN_INVALID` | 400 | 목표 금액 확인, 받는 사람, 상품 또는 마감일이 개설 조건에 맞지 않는다 | L04에서 입력을 유지하고 값을 확인한다 |
 | `FUNDING_EXTEND_LIMIT_EXCEEDED` | 409 | 기간 연장을 이미 `Policy.FUNDING_EXTENSION_MAX_COUNT`번 했다 | 더 연장할 수 없다고 안내한다(D01-4E) |
 | `FUNDING_EXTEND_PERIOD_EXCEEDED` | 409 | 연장하면 마감일이 개설일부터 `Policy.FUNDING_MAX_PERIOD`를 넘는다 | 더 연장할 수 없다고 안내한다. 화면은 미확정 |
-| `FUNDING_EXTEND_NOT_ALLOWED` | 409 | 진행 중이 아닌 펀딩(참여 마감, 달성, 실패, 취소, 마감일 지남)이거나, 보낸 `endDate`가 지금 마감일과 다르다 | 펀딩 상세를 다시 불러와 지금 상태와 마감일을 보여 준다 |
+| `FUNDING_EXTEND_NOT_ALLOWED` | 409 | 진행 중이 아닌 펀딩(참여 마감, 달성, 실패, 취소, 마감일 지남)이거나, 보낸 `endDate`가 지금 마감일과 다르다. 직전 연장을 같은 `endDate`로 다시 보낸 것은 이미 연장된 결과를 200으로 준다 | 펀딩 상세를 다시 불러와 지금 상태와 마감일을 보여 준다 |
 | `FUNDING_LOOKUP_UNAVAILABLE` | 409 | 예금주 확인 기록을 쓸 수 없거나 같은 기록으로 다른 개설 요청이 성공했다 | L04에서 입력을 유지하고 예금주를 다시 확인한다 |
 | `FUNDING_OPEN_FAILED` | 500 | 펀딩 개설을 저장할 수 없었다 | L04에서 입력을 유지한 채 같은 `lookupId`와 요청으로 다시 제출한다 |
 | `INQUIRY_NOT_FOUND` | 404 | 관리자 상세 조회 또는 답변 등록 대상 문의가 없다 | 백오피스에서 문의를 찾을 수 없다고 안내한다 |
