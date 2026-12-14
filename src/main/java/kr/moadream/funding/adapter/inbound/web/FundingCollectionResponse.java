@@ -2,6 +2,7 @@ package kr.moadream.funding.adapter.inbound.web;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
+import kr.moadream.common.Policy;
 import kr.moadream.funding.domain.FundingStatus;
 
 /** 모금 현황 요약(D01). */
@@ -24,7 +25,8 @@ public record FundingCollectionResponse(
                 + "금액의 합은 confirmedAmount 다") long confirmedCount,
         @Schema(description = "전체 탭의 건수. 메시지만 남긴 건도 센다") long totalCount,
         @Schema(description = "남은 기간 연장 횟수. 0이면 더 연장할 수 없다") int remainingExtensionCount,
-        @Schema(description = "마감 임박 배너(D01-10)를 보여 줄지. 진행 중이고, 남은 기간이 3일 이하이고, "
+        @Schema(description = "마감 임박 배너(D01-10)를 보여 줄지. 진행 중이고, 남은 기간이 "
+                + Policy.FUNDING_DEADLINE_SOON_DAYS + "일 이하이고, "
                 + "목표에 못 미쳤고, 연장 횟수가 남았을 때 true") boolean deadlineBannerVisible,
         @Schema(description = "공유 링크 경로. 개설 응답(C04)의 shareLink 와 같다") String shareLink,
         @Schema(description = "참여코드. 개설 응답(C04)의 participationCode 와 같다") String participationCode) {
