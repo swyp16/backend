@@ -34,7 +34,7 @@ public interface FundingExtensionApi {
                     mock: Mock0Fund001은 성공(남은 횟수 2), Mock0Fund013은 마지막 연장 성공(남은 횟수 0),
                     Mock0Fund014는 FUNDING_EXTEND_LIMIT_EXCEEDED, Mock0Fund003·004·005는 FUNDING_EXTEND_NOT_ALLOWED,
                     그 밖의 ID는 404다. mock은 보낸 endDate에 더한 날짜를 돌려주고 상태를 저장하지 않는다.
-                    """ + "한 번에 1주(Policy.FUNDING_EXTENSION_PERIOD), 최대 " + Policy.FUNDING_EXTENSION_MAX_COUNT + "회.")
+                    """ + "한 번에 " + Policy.FUNDING_EXTENSION_DAYS + "일, 최대 " + Policy.FUNDING_EXTENSION_MAX_COUNT + "회.")
     @ApiResponse(responseCode = "200", description = "연장 완료 또는 이미 처리된 같은 요청",
             content = @Content(mediaType = "application/json",
                     schema = @Schema(implementation = ExtendFundingResponse.class)))
