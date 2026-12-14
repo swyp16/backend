@@ -2,12 +2,16 @@ package kr.moadream.funding.adapter.inbound.web;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import kr.moadream.common.LoginMemberId;
 import kr.moadream.common.paging.PageQuery;
 import kr.moadream.common.paging.PageResponse;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -26,6 +30,13 @@ public interface FundingCollectionApi {
                     + "확인 대기 배너(D01-3)의 건수·합계와 탭별 건수(pendingCount, totalCount), "
                     + "마감 임박 배너(D01-10)를 보여 줄지(deadlineBannerVisible), "
                     + "다시 보여 줄 공유 링크와 참여코드도 함께 준다. 끝난 펀딩도 조회할 수 있다.")
+    @ApiResponse(responseCode = "200", description = "모금 현황 요약",
+            content = @Content(mediaType = "application/json",
+                    schema = @Schema(implementation = FundingCollectionResponse.class)))
+    @ApiResponse(responseCode = "401", description = "UNAUTHORIZED",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "NOT_FOUND. 없는 펀딩이거나 개설자가 아니다",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping
     FundingCollectionResponse get(@LoginMemberId String memberId, @PathVariable String fundingId);
 
@@ -36,6 +47,13 @@ public interface FundingCollectionApi {
                     + "정렬: PENDING 은 송금 알림 시각 내림차순, id 내림차순. "
                     + "ALL 은 확인 대기, 그다음 확인 완료·미입금, 메시지만 남긴 건 순서이고 "
                     + "각 묶음 안에서 송금 알림 시각 내림차순, id 내림차순")
+    @ApiResponse(responseCode = "200", description = "참여자 목록. 없으면 items 가 빈 배열이다")
+    @ApiResponse(responseCode = "400", description = "BAD_REQUEST. tab, page, size 값이 잘못됐다",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "401", description = "UNAUTHORIZED",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "NOT_FOUND. 없는 펀딩이거나 개설자가 아니다",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping("/participations")
     PageResponse<CollectionParticipationResponse> listParticipations(@LoginMemberId String memberId,
             @PathVariable String fundingId,

@@ -138,6 +138,24 @@ class FundingCollectionMockApplicationTest {
                 .andExpect(jsonPath("$.role").value("OWNER"));
     }
 
+    @Test
+    void Swagger에_응답_코드와_필드_설명이_노출된다() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/v1/fundings/{fundingId}/collection'].get.responses['404']").exists())
+                .andExpect(jsonPath("$.paths['/v1/fundings/{fundingId}/collection/participations'].get"
+                        + ".responses['400']").exists())
+                .andExpect(jsonPath("$.paths['/v1/fundings/{fundingId}/collection'].get.responses['200']"
+                        + ".content['application/json'].schema['$ref']")
+                        .value("#/components/schemas/FundingCollectionResponse"))
+                .andExpect(jsonPath("$.paths['/v1/fundings/{fundingId}/collection/participations'].get"
+                        + ".responses['200'].content['*/*'].schema['$ref']").value(Matchers.containsString("PageResponse")))
+                .andExpect(jsonPath("$.components.schemas.FundingCollectionResponse.properties"
+                        + ".achievementRate.description").value(Matchers.containsString("달성률")))
+                .andExpect(jsonPath("$.components.schemas.CollectionParticipationResponse.properties"
+                        + ".depositStatus.description").value(Matchers.containsString("MESSAGE_ONLY")));
+    }
+
     private LocalDate today() {
         return LocalDate.now(clock.withZone(CommonConfig.KST));
     }
