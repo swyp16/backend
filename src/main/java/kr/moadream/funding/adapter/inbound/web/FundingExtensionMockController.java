@@ -33,6 +33,9 @@ class FundingExtensionMockController implements FundingExtensionApi {
         if (remaining == null) {
             throw new NotFoundException();
         }
+        if (request.endDate().isAfter(LocalDate.MAX.minus(Policy.FUNDING_EXTENSION_PERIOD))) {
+            throw FundingExtensionException.notAllowed();
+        }
         LocalDate extended = request.endDate().plus(Policy.FUNDING_EXTENSION_PERIOD);
         return new ExtendFundingResponse(fundingId, request.endDate(), extended, remaining);
     }

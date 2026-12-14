@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import kr.moadream.TestcontainersConfiguration;
+import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -59,6 +60,13 @@ class FundingExtensionMockApplicationTest {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/v1/fundings/{fundingId}/extension'].post.responses['409']").exists());
+    }
+
+    @Test
+    void 범위를_벗어난_마감일은_500이_아니라_409다() throws Exception {
+        mvc.perform(post("/v1/fundings/{fundingId}/extension", "Mock0Fund001")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"endDate\":\"%s\"}".formatted(LocalDate.MAX)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FUNDING_EXTEND_NOT_ALLOWED"));
     }
 
     private ResultActions extend(String fundingId) throws Exception {
