@@ -28,7 +28,7 @@ public interface FundingCollectionApi {
     @Operation(summary = "모금 현황 요약(D01)",
             description = "펀딩 이름, 상태, 마감일과 남은 날 수, 모인 금액과 목표, 달성률, 목표까지 남은 금액을 준다. "
                     + "확인 대기 배너(D01-3)의 건수·합계와 탭별 건수(pendingCount, confirmedCount, totalCount), "
-                    + "마감 임박 배너(D01-10)를 보여 줄지(deadlineBannerVisible), "
+                    + "기간을 연장할 수 있는지(extendable), 마감 임박 배너(D01-10)를 보여 줄지(deadlineBannerVisible), "
                     + "다시 보여 줄 공유 링크와 참여코드도 함께 준다. 끝난 펀딩도 조회할 수 있다.")
     @ApiResponse(responseCode = "200", description = "모금 현황 요약",
             content = @Content(mediaType = "application/json",
