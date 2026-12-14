@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalDate;
+import kr.moadream.common.CommonConfig;
 import kr.moadream.common.crypto.EncryptedStringConverter;
 import kr.moadream.common.persistence.BaseEntity;
 import kr.moadream.funding.application.port.inbound.OpenFundingUseCase.Result;
@@ -80,7 +81,8 @@ class FundingJpaEntity extends BaseEntity {
     }
 
     FundingExtensionPort.Target extensionTarget() {
-        return new FundingExtensionPort.Target(ownerId, status, goalAmount, endDate, deadlineAt, extensionCount);
+        return new FundingExtensionPort.Target(ownerId, status, goalAmount, endDate, deadlineAt, extensionCount,
+                getCreatedAt().atZone(CommonConfig.KST).toLocalDate());
     }
 
     void extend(LocalDate newEndDate, Instant newDeadlineAt) {

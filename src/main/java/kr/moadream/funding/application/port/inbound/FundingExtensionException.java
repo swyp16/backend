@@ -18,4 +18,8 @@ public class FundingExtensionException extends ErrorResponseException {
     public static FundingExtensionException limitExceeded() {
         return new FundingExtensionException("FUNDING_EXTEND_LIMIT_EXCEEDED", "기간 연장 횟수를 모두 사용했습니다.");
     }
+
+    public static FundingExtensionException periodExceeded() {
+        return new FundingExtensionException("FUNDING_EXTEND_PERIOD_EXCEEDED", "최대 기간을 넘겨 연장할 수 없습니다.");
+    }
 }

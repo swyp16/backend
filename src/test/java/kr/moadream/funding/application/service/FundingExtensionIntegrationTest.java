@@ -146,11 +146,18 @@ class FundingExtensionIntegrationTest {
     }
 
     @Test
-    void 최대_기간_6개월은_연장에_적용하지_않는다() {
+    void 연장한_마감일이_개설일부터_최대_기간을_넘으면_409다() {
+        // 개설일은 KST 2026-12-13 이라 최대 마감일은 2027-06-13 이다.
         LocalDate maxEndDate = LocalDate.parse("2027-06-13");
         String longest = open(owner, maxEndDate);
-        assertThat(extend(owner, longest, maxEndDate)).hasStatusOk().bodyJson()
-                .extractingPath("$.endDate").isEqualTo("2027-06-20");
+        assertThat(extend(owner, longest, maxEndDate)).hasStatus(409).bodyJson()
+                .extractingPath("$.code").isEqualTo("FUNDING_EXTEND_PERIOD_EXCEEDED");
+
+        String almost = open(owner, maxEndDate.minusDays(7));
+        assertThat(extend(owner, almost, maxEndDate.minusDays(7))).hasStatusOk().bodyJson()
+                .extractingPath("$.endDate").isEqualTo("2027-06-13");
+        assertThat(extend(owner, almost, maxEndDate)).hasStatus(409).bodyJson()
+                .extractingPath("$.code").isEqualTo("FUNDING_EXTEND_PERIOD_EXCEEDED");
     }
 
     @Test

@@ -33,7 +33,7 @@ class FundingExtensionService implements ExtendFundingUseCase {
      * 같은 화면에서 여러 번 보내도 한 번만 늘어난다. 뒤에 온 요청은 먼저 처리된 결과를 받는다.
      * 같은 결과를 돌려주는 것은 직전 연장까지다. 그 뒤에 또 연장했으면 옛 마감일 요청은 409다.
      * 개설자 확인을 상태 확인보다 먼저 해서, 다른 회원에게는 펀딩이 있는지도 알리지 않는다.
-     * 최대 기간(6개월)은 개설할 때만 보고 연장에는 적용하지 않는다.
+     * 연장한 마감일도 개설한 날(KST)부터 최대 기간(Policy.FUNDING_MAX_PERIOD) 안이어야 한다.
      * 탈퇴한 회원은 남은 access token 으로도 연장하지 못하게 회원 행을 먼저 잠그고 활동 중인지 본다.
      */
     @Override
@@ -60,6 +60,9 @@ class FundingExtensionService implements ExtendFundingUseCase {
             throw FundingExtensionException.limitExceeded();
         }
         LocalDate extended = funding.endDate().plus(Policy.FUNDING_EXTENSION_PERIOD);
+        if (extended.isAfter(funding.openedDate().plus(Policy.FUNDING_MAX_PERIOD))) {
+            throw FundingExtensionException.periodExceeded();
+        }
         fundings.extend(fundingId, extended, FundingProgressCalculator.deadlineAt(extended));
         return new Result(fundingId, currentEndDate, extended, remaining(funding.extensionCount() + 1));
     }
