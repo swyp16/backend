@@ -26,7 +26,7 @@ public interface DepositStatusApi {
                     응답의 금액·건수·펀딩 상태로 모금 현황 요약을 고치고, participantName 으로 토스트를 띄운다.
                     참여 기능이 들어오기 전까지 실제 서버는 로그인하면 항상 404를 준다.
 
-                    로그인 필요는 401, 잘못된 depositStatus 는 400 BAD_REQUEST,
+                    로그인 필요는 401, 탈퇴한 회원은 404 MEMBER_NOT_FOUND, 잘못된 depositStatus 는 400 BAD_REQUEST,
                     없는 펀딩·개설자가 아님·그 펀딩의 참여 내역이 아님은 404 NOT_FOUND,
                     허용하지 않는 변경(확인 완료 → 미입금, 메시지만 남긴 건)은 409 DEPOSIT_STATUS_CHANGE_NOT_ALLOWED다.
                     미확정(기획 회의 안건): 미입금 → 확인 완료로 목표를 넘을 때의 처리,
@@ -43,7 +43,7 @@ public interface DepositStatusApi {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "UNAUTHORIZED",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "NOT_FOUND",
+    @ApiResponse(responseCode = "404", description = "NOT_FOUND 또는 MEMBER_NOT_FOUND(탈퇴한 회원)",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "DEPOSIT_STATUS_CHANGE_NOT_ALLOWED",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
