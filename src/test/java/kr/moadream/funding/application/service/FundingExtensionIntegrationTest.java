@@ -164,6 +164,26 @@ class FundingExtensionIntegrationTest {
     }
 
     @Test
+    void 범위를_벗어난_마감일을_보내도_500이_아니라_409다() {
+        assertThat(extend(owner, fundingId, LocalDate.MAX)).hasStatus(409).bodyJson()
+                .extractingPath("$.code").isEqualTo("FUNDING_EXTEND_NOT_ALLOWED");
+        assertThat(extend(owner, fundingId, END_DATE)).hasStatusOk();
+        // 연장한 뒤에는 재시도인지 보는 비교도 거친다.
+        assertThat(extend(owner, fundingId, LocalDate.MAX)).hasStatus(409).bodyJson()
+                .extractingPath("$.code").isEqualTo("FUNDING_EXTEND_NOT_ALLOWED");
+        assertThat(funding()).containsEntry("extension_count", 1);
+    }
+
+    @Test
+    void 연장을_두_번_한_뒤_첫_마감일로_다시_보내면_409다() {
+        assertThat(extend(owner, fundingId, END_DATE)).hasStatusOk();
+        assertThat(extend(owner, fundingId, END_DATE.plusDays(7))).hasStatusOk();
+        assertThat(extend(owner, fundingId, END_DATE)).hasStatus(409).bodyJson()
+                .extractingPath("$.code").isEqualTo("FUNDING_EXTEND_NOT_ALLOWED");
+        assertThat(funding()).containsEntry("extension_count", 2);
+    }
+
+    @Test
     void 마감_시각부터는_연장할_수_없고_직전까지는_된다() {
         CLOCK.set(DEADLINE);
         assertThat(extend(owner, fundingId, END_DATE)).hasStatus(409).bodyJson()
