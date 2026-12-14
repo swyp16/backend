@@ -15,3 +15,5 @@ app:
     base-url: https://api.moadream.kr/images
   account-holder:
     provider: apick
+  mail:
+    provider: smtp

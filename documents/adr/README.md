@@ -44,3 +44,4 @@
 | [0036](0036-reject-float-for-integer-fields.md) | 정수 요청 필드에 소수가 오면 400으로 거절한다 | 확정 | 14-56 |
 | [0037](0037-account-holder-lookup.md) | 예금주 조회 결과는 서버가 저장하고, 펀딩을 열 때 조회 기록 ID로 넘긴다 | 확정 | 14-57 |
 | [0038](0038-real-controller-404-before-implementation.md) | 아직 구현할 수 없는 API도 404를 주는 실제 컨트롤러를 둔다 | 확정 | 14-119 |
+| [0039](0039-mail-via-resend-smtp.md) | 메일은 Resend SMTP로 보내고, 커밋 뒤 비동기로 한 번만 시도한다 | 확정 | 14-122 |
