@@ -31,7 +31,7 @@ class DepositStatusMockController implements DepositStatusApi {
 
         List<CollectionParticipationResponse> after = funding.participations().stream()
                 .map(row -> row == target ? new CollectionParticipationResponse(row.participationId(),
-                        row.participantName(), row.notifiedAt(), row.amount(), changed) : row)
+                        row.participantName(), row.notifiedAt(), row.notifiedAmount(), changed) : row)
                 .toList();
         long confirmedAmount = sum(after, DepositStatus.CONFIRMED);
         FundingStatus status = funding.status() == FundingStatus.IN_PROGRESS
@@ -49,6 +49,6 @@ class DepositStatusMockController implements DepositStatusApi {
 
     private static long sum(List<CollectionParticipationResponse> rows, DepositStatus status) {
         return rows.stream().filter(row -> row.depositStatus() == status)
-                .mapToLong(CollectionParticipationResponse::amount).sum();
+                .mapToLong(CollectionParticipationResponse::notifiedAmount).sum();
     }
 }
