@@ -7,7 +7,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import kr.moadream.common.persistence.BaseEntity;
 import kr.moadream.funding.application.port.outbound.FundingParticipationPort.Notice;
-import kr.moadream.funding.domain.FundingParticipation;
+import kr.moadream.funding.application.port.outbound.FundingParticipationPort.OwnParticipation;
 import kr.moadream.funding.domain.FundingParticipation.DepositStatus;
 
 @Entity
@@ -39,8 +39,8 @@ class FundingParticipationJpaEntity extends BaseEntity {
         }
     }
 
-    FundingParticipation progressInput() {
-        return new FundingParticipation(memberId, notifiedAmount, depositStatus);
+    OwnParticipation ownParticipation() {
+        return new OwnParticipation(notice(), getCreatedAt(), message);
     }
 
     Notice notice() {

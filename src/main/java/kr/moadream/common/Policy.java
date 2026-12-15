@@ -20,6 +20,8 @@ public final class Policy {
     public static final int FUNDING_EXTENSION_MAX_COUNT = 3;
     public static final int FUNDING_DEADLINE_SOON_DAYS = 3;
 
+    public static final int FUNDING_PARTICIPANT_PREVIEW_LIMIT = 2;
+
     // 참여 (금액 범위는 미확정)
     public static final long PARTICIPATION_MIN_AMOUNT = 1_000;
     public static final long PARTICIPATION_MAX_AMOUNT = 1_000_000;

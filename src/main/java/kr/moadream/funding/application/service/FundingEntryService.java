@@ -64,16 +64,19 @@ class FundingEntryService implements EnterFundingLinkUseCase, SubmitParticipatio
     @Override
     @Transactional(readOnly = true)
     public FundingRole requireViewAccess(String memberId, String fundingId) {
-        return findViewableFunding(memberId, fundingId)
-                .map(funding -> roleOf(memberId, funding))
+        return fundings.findAccessTarget(fundingId)
+                .filter(target -> canView(memberId, target.id(), target.ownerId(), target.type()))
+                .map(target -> target.ownerId().equals(memberId) ? FundingRole.OWNER : FundingRole.GUEST)
                 .orElseThrow(NotFoundException::new);
     }
 
     private Optional<FundingEntrySnapshot> findViewableFunding(String memberId, String fundingId) {
         return fundings.findById(fundingId)
-                .filter(funding -> funding.type() == FundingType.MY_WISH
-                        || roleOf(memberId, funding) == FundingRole.OWNER
-                        || accesses.hasAccess(memberId, funding.id()));
+                .filter(funding -> canView(memberId, funding.id(), funding.ownerId(), funding.type()));
+    }
+
+    private boolean canView(String memberId, String fundingId, String ownerId, FundingType type) {
+        return type == FundingType.MY_WISH || ownerId.equals(memberId) || accesses.hasAccess(memberId, fundingId);
     }
 
     /**

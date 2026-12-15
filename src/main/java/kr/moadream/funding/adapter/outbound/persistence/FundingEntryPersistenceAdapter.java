@@ -30,6 +30,14 @@ class FundingEntryPersistenceAdapter implements LoadFundingEntryPort {
     }
 
     @Override
+    public Optional<AccessTarget> findAccessTarget(String fundingId) {
+        return dsl.select(FUNDINGS.ID, FUNDINGS.OWNER_ID, FUNDINGS.TYPE)
+                .from(FUNDINGS)
+                .where(FUNDINGS.ID.eq(fundingId))
+                .fetchOptional(row -> new AccessTarget(row.value1(), row.value2(), FundingType.valueOf(row.value3())));
+    }
+
+    @Override
     public Optional<FundingEntrySnapshot> findByParticipationCode(String code) {
         return find(FUNDINGS.PARTICIPATION_CODE.eq(code));
     }

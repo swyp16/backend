@@ -10,5 +10,6 @@ public record FundingProgress(
         long achievementRate,
         long availableAmount,
         long shortfallAmount,
-        int participantCount) {
+        int participantCount,
+        long pendingAmount) {
 }

@@ -36,6 +36,11 @@ final class FakeFundingEntryPorts implements LoadFundingEntryPort, FundingAccess
     }
 
     @Override
+    public Optional<AccessTarget> findAccessTarget(String fundingId) {
+        return findById(fundingId).map(funding -> new AccessTarget(funding.id(), funding.ownerId(), funding.type()));
+    }
+
+    @Override
     public Optional<FundingEntrySnapshot> findByParticipationCode(String code) {
         return Optional.ofNullable(idByCode.get(code)).map(byId::get);
     }

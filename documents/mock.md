@@ -42,3 +42,9 @@ docker compose --profile mock up --build
 
 - 금액 조회는 GET /v1/fundings/{fundingId}/participations/amount-limit, 송금 안내는 GET /v1/fundings/{fundingId}/participations/transfer-guide?amount=20000, 송금 알림은 POST /v1/fundings/{fundingId}/participations이다. 금액 조회와 송금 안내는 저장하거나 금액을 예약하지 않는다.
 - mock에서 Mock0Fund002는 참여 가능한 펀딩이고 최신 추가 가능 금액은 57,000원이다. 초과 입력은 E02-2, Mock0Fund012·Mock0Fund006은 참여 불가, 개설자 mock 펀딩은 자기 펀딩 참여 거절을 준다. Mock0Fund015의 송금 알림은 기존 확인 대기 알림에 대한 L03을 준다. mock 송금 알림은 고정 응답을 주고 저장하지 않는다.
+
+## 참여자 펀딩 상세
+
+- `GET /v1/fundings/{fundingId}`은 실제 펀딩, 저장된 상품 순서, 참여 집계와 내 참여만 조회한다. 비공개 펀딩의 열람 권한이 없거나 펀딩이 없으면 공통 404다. 계좌 정보는 E03 송금 안내에서만 제공한다.
+- 상세 mock에서 `Mock0Fund002`는 진행 중, `Mock0Fund006`은 목표 달성, `Mock0Fund012`는 참여 마감이다. `Mock0Fund001`과 개설 mock ID는 개설자이며 `Mock0Fund003`·`004`·`005`는 개설자의 달성·실패·취소 상세다.
+- `Mock0Fund015`는 내 금액과 메시지, `Mock0Fund016`은 메시지만, `Mock0Fund017`은 금액만, `Mock0Fund018`은 실패와 내 확인 대기, `Mock0Fund019`는 내 미입금 예시다.

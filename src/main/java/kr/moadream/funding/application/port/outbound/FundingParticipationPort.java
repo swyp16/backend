@@ -20,10 +20,15 @@ public interface FundingParticipationPort {
 
     Optional<Notice> findNotice(String fundingId, String memberId);
 
+    Optional<OwnParticipation> findOwnParticipation(String fundingId, String memberId);
+
     /** 호출 서비스가 회원과 펀딩을 먼저 잠근다. 메시지만 남긴 행은 기존 메시지를 보존한다. */
     Notice saveNotice(String fundingId, String memberId, long amount, String message, Instant notifiedAt);
 
     record Target(String ownerId, String recipientName, FundingStatus storedStatus, long goalAmount, Instant deadlineAt) {
+    }
+
+    record OwnParticipation(Notice notice, Instant createdAt, String message) {
     }
 
     record Notice(String id, long notifiedAmount, Instant notifiedAt, DepositStatus status, boolean messageWritten) {
