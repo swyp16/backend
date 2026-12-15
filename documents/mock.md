@@ -27,6 +27,7 @@ docker compose --profile mock up --build
 - 펀딩 취소(`POST /v1/fundings/{fundingId}/cancel`)는 mock 회원이 연 펀딩만 안다. `Mock0Fund001`·`Mock0Fund013`·`Mock0Fund014`는 취소 성공, `Mock0Fund005`는 이미 취소한 펀딩(200), `Mock0Fund003`·`Mock0Fund004`는 409(`FUNDING_CANCEL_NOT_ALLOWED`), 그 밖의 ID는 404다. 상태를 저장하지 않으므로 취소한 뒤에도 다른 mock API의 응답은 그대로다.
 - 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 mock 서버만 정해진 입력값으로 화면 분기를 준다. 실제 입장 연동 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
 - 선물 공개 조회(`GET /v1/fundings/gift/{giftToken}`)는 로그인 없이 부른다. mock 서버만 정해진 토큰으로 화면 분기를 준다. `mock-gift-token-001`은 상품 2개인 친구 몰래 펀딩, `mock-gift-token-002`는 상품 1개인 내 위시 펀딩, `mock-gift-token-wait`는 준비 중(`NOT_READY`)이고 그 밖의 값은 404다. 선물 공개 조회가 들어오기 전까지 실제 서버는 로그인 여부와 상관없이 404(`NOT_FOUND`)다.
+- 축하 메시지(`/v1/fundings/gift/{giftToken}/messages`의 `summary`, 목록, `{messageId}/read`)는 같은 토큰으로 분기한다. `mock-gift-token-001`은 메시지 3개(`Mock0Msg0001`~`Mock0Msg0003`), `mock-gift-token-002`는 메시지가 없는 빈 화면이고, 준비 중 토큰(`mock-gift-token-wait`)을 포함한 그 밖의 값은 404다. 읽음은 저장하지 않고 목록의 `read`는 항상 `false`다. 축하 메시지가 들어오기 전까지 실제 서버는 어떤 요청이든 404(`NOT_FOUND`)다. 읽음 저장은 로그인하지 않으면 401이다.
 - 요청 검증(`@Valid`)은 실제 서버와 같다. 형식이 틀리면 400이다.
 
 ## mock 컨트롤러 작성
