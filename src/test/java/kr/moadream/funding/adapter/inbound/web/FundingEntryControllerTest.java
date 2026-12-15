@@ -40,19 +40,7 @@ class FundingEntryControllerTest {
     }
 
     @Test
-    void 펀딩_저장_기능이_들어오기_전까지_로그인하면_404다() {
-        assertThat(mvc.get().uri(LINK).with(LOGIN))
-                .hasStatus(HttpStatus.NOT_FOUND)
-                .bodyJson().isLenientlyEqualTo("""
-                        {"status":404,"detail":"리소스를 찾을 수 없습니다.","code":"NOT_FOUND"}""");
-        assertThat(mvc.post().uri(CODE).with(LOGIN).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"code\":\"MOA001\",\"fundingId\":\"SecretOpen01\"}"))
-                .hasStatus(HttpStatus.NOT_FOUND)
-                .bodyJson().extractingPath("$.code").isEqualTo("NOT_FOUND");
-    }
-
-    @Test
-    void 코드가_없으면_404보다_먼저_400이다() {
+    void 코드가_없으면_400이다() {
         assertThat(mvc.post().uri(CODE).with(LOGIN).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson().extractingPath("$.code").isEqualTo("BAD_REQUEST");

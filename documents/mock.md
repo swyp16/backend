@@ -25,7 +25,7 @@ docker compose --profile mock up --build
 - 입금 상태 변경(`PATCH /v1/fundings/{fundingId}/participations/{participationId}/deposit-status`)은 mock 서버만 응답한다. 참여 기능이 들어오기 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다. 모금 현황 mock의 참여 내역으로 계산한 값을 주고 상태를 저장하지 않는다. `Mock0Fund001`의 `Mock0Part001`·`Mock0Part002`(확인 대기)와 `Mock0Part005`(미입금)는 바꿀 수 있고, `Mock0Part003`(확인 완료)을 미입금으로 바꾸거나 `Mock0Part004`(메시지만)를 바꾸면 409(`DEPOSIT_STATUS_CHANGE_NOT_ALLOWED`)다. `Mock0Fund004`의 `Mock0Part009`는 끝난 펀딩의 남은 확인 대기 건이다.
 - 기간 연장(`POST /v1/fundings/{fundingId}/extension`)은 mock 회원이 연 펀딩만 안다. `Mock0Fund001`은 성공(남은 횟수 2), `Mock0Fund013`은 마지막 연장 성공(남은 횟수 0), `Mock0Fund014`는 409(`FUNDING_EXTEND_LIMIT_EXCEEDED`), `Mock0Fund003`·`004`·`005`는 409(`FUNDING_EXTEND_NOT_ALLOWED`), 그 밖의 ID는 404다. 새 마감일은 보낸 `endDate`에 7일을 더한 날이고, 상태를 저장하지 않는다.
 - 펀딩 취소(`POST /v1/fundings/{fundingId}/cancel`)는 mock 회원이 연 펀딩만 안다. `Mock0Fund001`·`Mock0Fund013`·`Mock0Fund014`는 취소 성공, `Mock0Fund005`는 이미 취소한 펀딩(200), `Mock0Fund003`·`Mock0Fund004`는 409(`FUNDING_CANCEL_NOT_ALLOWED`), 그 밖의 ID는 404다. 상태를 저장하지 않으므로 취소한 뒤에도 다른 mock API의 응답은 그대로다.
-- 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 mock 서버만 정해진 입력값으로 화면 분기를 준다. 실제 입장 연동 전까지 실제 서버는 로그인하지 않으면 401, 로그인하면 404(`NOT_FOUND`)다.
+- 펀딩 입장(`GET /v1/fundings/{fundingId}/entry`, `POST /v1/fundings/participation-code`)은 실제 서버에서 저장된 펀딩과 회원별 열람 권한을 조회한다. 로그인이 필요하다. 저장된 참여 내역과 마감 시각으로 현재 상태를 계산한다. mock 서버에서는 정해진 입력값으로 참여 마감(E01-A2)을 포함한 화면 분기를 확인할 수 있다.
 - 선물 공개 조회(`GET /v1/fundings/gift/{giftToken}`)는 로그인 없이 부른다. mock 서버만 정해진 토큰으로 화면 분기를 준다. `mock-gift-token-001`은 상품 2개인 친구 몰래 펀딩, `mock-gift-token-002`는 상품 1개인 내 위시 펀딩, `mock-gift-token-wait`는 준비 중(`NOT_READY`)이고 그 밖의 값은 404다. 선물 공개 조회가 들어오기 전까지 실제 서버는 로그인 여부와 상관없이 404(`NOT_FOUND`)다.
 - 요청 검증(`@Valid`)은 실제 서버와 같다. 형식이 틀리면 400이다.
 
@@ -37,3 +37,14 @@ docker compose --profile mock up --build
 - 같은 대상은 API마다 같은 값을 쓴다. 회원은 `Mock0Member1`(김유나, `yuna@example.com`)이다.
 - `@LoginMemberId`로 받는 `memberId`는 mock에서 `null`이다. 쓰지 않는다.
 - 화면 분기(빈 목록, 마감된 펀딩 등)를 보여줘야 하면 정해진 입력값으로 분기하고, 그 값을 `*Api`의 Swagger 설명에 적는다.
+
+## 참여 저장 API
+
+- 금액 조회는 GET /v1/fundings/{fundingId}/participations/amount-limit, 송금 안내는 GET /v1/fundings/{fundingId}/participations/transfer-guide?amount=20000, 송금 알림은 POST /v1/fundings/{fundingId}/participations이다. 금액 조회와 송금 안내는 저장하거나 금액을 예약하지 않는다.
+- mock에서 Mock0Fund002는 참여 가능한 펀딩이고 최신 추가 가능 금액은 57,000원이다. 초과 입력은 E02-2, Mock0Fund012·Mock0Fund006은 참여 불가, 개설자 mock 펀딩은 자기 펀딩 참여 거절을 준다. Mock0Fund015의 송금 알림은 기존 확인 대기 알림에 대한 L03을 준다. mock 송금 알림은 고정 응답을 주고 저장하지 않는다.
+
+## 참여자 펀딩 상세
+
+- `GET /v1/fundings/{fundingId}`은 실제 펀딩, 저장된 상품 순서, 참여 집계와 내 참여만 조회한다. 비공개 펀딩의 열람 권한이 없거나 펀딩이 없으면 공통 404다. 계좌 정보는 E03 송금 안내에서만 제공한다.
+- 상세 mock에서 `Mock0Fund002`는 진행 중, `Mock0Fund006`은 목표 달성, `Mock0Fund012`는 참여 마감이다. `Mock0Fund001`과 개설 mock ID는 개설자이며 `Mock0Fund003`·`004`·`005`는 개설자의 달성·실패·취소 상세다.
+- `Mock0Fund015`는 내 금액과 메시지, `Mock0Fund016`은 메시지만, `Mock0Fund017`은 금액만, `Mock0Fund018`은 실패와 내 확인 대기, `Mock0Fund019`는 내 미입금 예시다.

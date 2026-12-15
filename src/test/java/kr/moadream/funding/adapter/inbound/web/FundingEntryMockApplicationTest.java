@@ -89,6 +89,31 @@ class FundingEntryMockApplicationTest {
     }
 
     @Test
+    void 상세_mock은_기존_입장_펀딩과_내_참여_상태를_연결한다() throws Exception {
+        mvc.perform(get("/v1/fundings/Mock0Fund002"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("GUEST"))
+                .andExpect(jsonPath("$.availableAmount").value(57000))
+                .andExpect(jsonPath("$.canParticipate").value(true));
+        mvc.perform(get("/v1/fundings/Mock0Fund012"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PARTICIPATION_CLOSED"))
+                .andExpect(jsonPath("$.canParticipate").value(false))
+                .andExpect(jsonPath("$.accountNumber").doesNotHaveJsonPath());
+        mvc.perform(get("/v1/fundings/Mock0Fund018"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FAILED"))
+                .andExpect(jsonPath("$.myParticipation.depositStatus").value("PENDING"));
+        mvc.perform(get("/v1/fundings/Mock0Fund016"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.myParticipation.depositStatus").value("MESSAGE_ONLY"))
+                .andExpect(jsonPath("$.canParticipate").value(true));
+        mvc.perform(get("/v1/fundings/Unknown00001"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
     void 공유_링크는_펀딩마다_화면이_정해져_있다() throws Exception {
         link("Mock0Fund001", """
                 {"fundingId":"Mock0Fund001","result":"DETAIL","role":"OWNER","status":"IN_PROGRESS"}""");

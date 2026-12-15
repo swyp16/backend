@@ -1,6 +1,10 @@
 package kr.moadream.member.adapter.outbound.persistence;
 
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import kr.moadream.member.adapter.outbound.persistence.MemberJpaRepository.DisplayName;
 import kr.moadream.member.application.port.outbound.LoadMemberPort;
 import kr.moadream.member.application.port.outbound.SaveMemberPort;
 import kr.moadream.member.domain.Member;
@@ -20,6 +24,11 @@ class MemberPersistenceAdapter implements LoadMemberPort, SaveMemberPort {
     @Override
     public Optional<Member> findById(String id) {
         return members.findById(id).map(MemberJpaEntity::toDomain);
+    }
+
+    @Override
+    public Map<String, String> findDisplayNames(Set<String> ids) {
+        return members.findByIdIn(ids).stream().collect(Collectors.toMap(DisplayName::id, DisplayName::name));
     }
 
     @Override

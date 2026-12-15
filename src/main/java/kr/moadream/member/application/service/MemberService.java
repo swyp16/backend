@@ -1,7 +1,9 @@
 package kr.moadream.member.application.service;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import kr.moadream.member.application.port.inbound.GetMemberQuery;
 import kr.moadream.member.application.port.inbound.InvalidMemberNameException;
 import kr.moadream.member.application.port.inbound.JoinMemberUseCase;
@@ -59,6 +61,19 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
     }
 
     @Override
+    public Map<String, String> displayNames(Set<String> memberIds) {
+        return loadMember.findDisplayNames(memberIds);
+    }
+
+    @Override
+    public String displayName(String memberId) {
+        return loadMember.findById(memberId)
+                .map(member -> member.name().value())
+                .orElseThrow(MemberNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public MemberProfile getMe(String memberId) {
         return loadMember.findById(memberId)
                 .filter(member -> !member.isWithdrawn())

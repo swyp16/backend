@@ -22,6 +22,11 @@
 | `IMAGE_STORAGE_FULL` | 503 | 저장소 공간이 부족해 사진을 저장하지 않았다 | 잠시 후 다시 시도하라고 안내한다 |
 | `LOGIN_REQUIRED` | 401 | 로그인 정보가 없다. 가입을 불렀는데 가입할 정보가 없을 때도 같다 | A02 로그인 화면으로 보낸다 |
 | `MEMBER_NOT_FOUND` | 404 | 회원이 없거나 탈퇴했다 | 로그아웃 처리한다 |
+| `OWN_FUNDING_PARTICIPATION_NOT_ALLOWED` | 409 | 개설자가 자신의 펀딩에 참여하려 했다 | 개설자 화면으로 돌아간다 |
+| `FUNDING_PARTICIPATION_NOT_ALLOWED` | 409 | 진행 중이 아니거나 마감 시각이 지난 펀딩이다 | 펀딩 상세를 다시 불러온다 |
+| `PARTICIPATION_AMOUNT_EXCEEDED` | 409 | 추가 참여 가능 금액보다 많이 요청했다. 본문 `availableAmount`는 현재 한도다 | E02-2에서 한도를 보여 준다 |
+| `PARTICIPATION_ALREADY_NOTIFIED` | 409 | 같은 회원이 보낸 확인 대기 또는 확인 완료 알림이 있다. 본문에 기존 참여 ID·시각·금액·상태를 포함한다 | L03 또는 L03-2를 보여 준다 |
+| `PARTICIPATION_RENOTIFICATION_NOT_ALLOWED` | 409 | 미입금 처리된 건은 재신고할 수 없다 | 기존 참여 상태를 보여 준다 |
 | `PARTICIPATION_CODE_INVALID` | 400 | 참여코드 형식이 틀렸거나, 맞는 펀딩이 없거나, 공유 링크에서 왔는데 그 펀딩의 코드가 아니다. 오입력 횟수에 들어간다 | A04-E 코드 오류를 보여 주고 다시 입력받는다 |
 | `PARTICIPATION_CODE_LOCKED` | 429 | 참여코드 오입력이 쌓여 회원의 코드 입력이 잠겼다(`Policy.PARTICIPATION_CODE_MAX_FAILURES`번 틀렸다. 잠금이 끝나면 횟수가 처음으로 돌아간다). 본문 `remainingSeconds`와 `Retry-After` 헤더가 남은 초다 | A04-L 잠금 화면에 남은 시간을 보여 주고, 시간이 지나면 다시 입력받는다 |
 | `SESSION_EXPIRED` | 401 | 로그인이 끊겨 더 이어 갈 수 없다 | 02-X 세션 만료 안내를 띄운다 |

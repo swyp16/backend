@@ -43,7 +43,7 @@ class FundingProgressCalculatorTest {
                 List.of(CONFIRMED_87K, PENDING_45K, new FundingParticipation("C", 90_000, UNPAID),
                         new FundingParticipation("D", 0, MESSAGE_ONLY)));
 
-        assertThat(progress).isEqualTo(new FundingProgress(IN_PROGRESS, 87_000, 46, 57_000, 102_000, 2));
+        assertThat(progress).isEqualTo(new FundingProgress(IN_PROGRESS, 87_000, 46, 57_000, 102_000, 2, 45_000));
     }
 
     @Test
@@ -51,7 +51,7 @@ class FundingProgressCalculatorTest {
         FundingProgress progress = calculator(BEFORE_DEADLINE).calculate(IN_PROGRESS, GOAL_AMOUNT, DEADLINE,
                 List.of(new FundingParticipation("A", 188_500, CONFIRMED)));
 
-        assertThat(progress).isEqualTo(new FundingProgress(IN_PROGRESS, 188_500, 99, 500, 500, 1));
+        assertThat(progress).isEqualTo(new FundingProgress(IN_PROGRESS, 188_500, 99, 500, 500, 1, 0));
     }
 
     @Test
@@ -59,7 +59,7 @@ class FundingProgressCalculatorTest {
         FundingProgress progress = calculator(BEFORE_DEADLINE).calculate(IN_PROGRESS, GOAL_AMOUNT, DEADLINE,
                 List.of(CONFIRMED_144K, PENDING_45K));
 
-        assertThat(progress).isEqualTo(new FundingProgress(PARTICIPATION_CLOSED, 144_000, 76, 0, 45_000, 2));
+        assertThat(progress).isEqualTo(new FundingProgress(PARTICIPATION_CLOSED, 144_000, 76, 0, 45_000, 2, 45_000));
     }
 
     @Test
@@ -70,7 +70,7 @@ class FundingProgressCalculatorTest {
         assertThat(calculator(BEFORE_DEADLINE).calculate(IN_PROGRESS, GOAL_AMOUNT, DEADLINE, participations).status())
                 .isEqualTo(IN_PROGRESS);
         assertThat(calculator(DEADLINE).calculate(IN_PROGRESS, GOAL_AMOUNT, DEADLINE, participations))
-                .isEqualTo(new FundingProgress(FAILED, 87_000, 46, 57_000, 102_000, 2));
+                .isEqualTo(new FundingProgress(FAILED, 87_000, 46, 57_000, 102_000, 2, 45_000));
         assertThat(calculator(DEADLINE).calculate(IN_PROGRESS, GOAL_AMOUNT, DEADLINE, List.of()).status())
                 .isEqualTo(FAILED);
     }
@@ -81,7 +81,7 @@ class FundingProgressCalculatorTest {
                 PARTICIPATION_CLOSED, GOAL_AMOUNT, DEADLINE, List.of(CONFIRMED_144K, PENDING_45K),
                 List.of(CONFIRMED_144K, UNPAID_45K));
 
-        assertThat(progress).isEqualTo(new FundingProgress(IN_PROGRESS, 144_000, 76, 45_000, 45_000, 1));
+        assertThat(progress).isEqualTo(new FundingProgress(IN_PROGRESS, 144_000, 76, 45_000, 45_000, 1, 0));
     }
 
     @Test
@@ -94,7 +94,7 @@ class FundingProgressCalculatorTest {
         FundingProgress progress = calculator.calculateAfterDepositChange(IN_PROGRESS, GOAL_AMOUNT, DEADLINE,
                 beforeChange, List.of(CONFIRMED_144K, CONFIRMED_45K));
 
-        assertThat(progress).isEqualTo(new FundingProgress(ACHIEVED, 189_000, 100, 0, 0, 2));
+        assertThat(progress).isEqualTo(new FundingProgress(ACHIEVED, 189_000, 100, 0, 0, 2, 0));
     }
 
     @Test
@@ -103,7 +103,7 @@ class FundingProgressCalculatorTest {
                 PARTICIPATION_CLOSED, GOAL_AMOUNT, DEADLINE, List.of(CONFIRMED_144K, PENDING_45K),
                 List.of(CONFIRMED_144K, UNPAID_45K));
 
-        assertThat(progress).isEqualTo(new FundingProgress(FAILED, 144_000, 76, 45_000, 45_000, 1));
+        assertThat(progress).isEqualTo(new FundingProgress(FAILED, 144_000, 76, 45_000, 45_000, 1, 0));
     }
 
     @Test
@@ -112,7 +112,7 @@ class FundingProgressCalculatorTest {
                 IN_PROGRESS, GOAL_AMOUNT, DEADLINE, List.of(CONFIRMED_87K, PENDING_45K),
                 List.of(CONFIRMED_87K, CONFIRMED_45K));
 
-        assertThat(progress).isEqualTo(new FundingProgress(FAILED, 132_000, 69, 57_000, 57_000, 2));
+        assertThat(progress).isEqualTo(new FundingProgress(FAILED, 132_000, 69, 57_000, 57_000, 2, 0));
     }
 
     @Test
@@ -133,7 +133,7 @@ class FundingProgressCalculatorTest {
                 List.of(CONFIRMED_144K, new FundingParticipation("B", 66_000, UNPAID)),
                 List.of(CONFIRMED_144K, new FundingParticipation("B", 66_000, CONFIRMED)));
 
-        assertThat(progress).isEqualTo(new FundingProgress(FAILED, 210_000, 111, 0, 0, 2));
+        assertThat(progress).isEqualTo(new FundingProgress(FAILED, 210_000, 111, 0, 0, 2, 0));
     }
 
     @ParameterizedTest
@@ -145,7 +145,7 @@ class FundingProgressCalculatorTest {
                 status, GOAL_AMOUNT, DEADLINE, List.of(CONFIRMED_144K, CONFIRMED_45K, extraUnpaid),
                 List.of(CONFIRMED_144K, CONFIRMED_45K, extraConfirmed));
 
-        assertThat(progress).isEqualTo(new FundingProgress(status, 210_000, 111, 0, 0, 2));
+        assertThat(progress).isEqualTo(new FundingProgress(status, 210_000, 111, 0, 0, 2, 0));
     }
 
     @Test
@@ -153,7 +153,7 @@ class FundingProgressCalculatorTest {
         FundingProgress progress = calculator(DEADLINE).calculate(ACHIEVED, GOAL_AMOUNT, DEADLINE,
                 List.of(CONFIRMED_144K));
 
-        assertThat(progress).isEqualTo(new FundingProgress(ACHIEVED, 144_000, 76, 45_000, 45_000, 1));
+        assertThat(progress).isEqualTo(new FundingProgress(ACHIEVED, 144_000, 76, 45_000, 45_000, 1, 0));
     }
 
     private static FundingProgressCalculator calculator(Instant now) {

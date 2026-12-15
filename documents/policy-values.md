@@ -25,6 +25,7 @@
 | 기간 연장 한 번에 7일 | `FUNDING_EXTENSION_DAYS`, `FUNDING_EXTENSION_PERIOD` | 기능 요구사항 정리본 v1 D-3 |
 | 기간 연장 최대 3회. 연장한 마감일도 개설일 + 6개월(`FUNDING_MAX_PERIOD`) 안이어야 한다 | `FUNDING_EXTENSION_MAX_COUNT` | 기능 요구사항 정리본 v1 D-3, 피그마 개발 노트(기간 연장 플로우) |
 | 마감 임박 배너는 남은 기간 3일 이하(D-3부터) | `FUNDING_DEADLINE_SOON_DAYS` | 기능 요구사항 정리본 v1 D-1 |
+| 상세 참여자 표시 이름 예시 최대 2명 | `FUNDING_PARTICIPANT_PREVIEW_LIMIT` | 요구사항 E-1의 다인, 유나 외 N명 표기 |
 | 참여 금액 최소 1,000원 | `PARTICIPATION_MIN_AMOUNT` | FEAT-015, 11/21 회의 제안. **미확정** |
 | 참여 금액 최대 100만 원 | `PARTICIPATION_MAX_AMOUNT` | FEAT-015, 11/21 회의 제안. **미확정** |
 | 참여코드 6자리 | `PARTICIPATION_CODE_LENGTH` | FEAT-014 |

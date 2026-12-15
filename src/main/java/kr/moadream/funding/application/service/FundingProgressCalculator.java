@@ -30,7 +30,12 @@ public class FundingProgressCalculator {
     public FundingProgress calculate(
             FundingStatus currentStatus, long goalAmount, Instant deadlineAt,
             Collection<FundingParticipation> participations) {
-        return calculate(currentStatus, goalAmount, participations, !Instant.now(clock).isBefore(deadlineAt));
+        return calculateAt(currentStatus, goalAmount, deadlineAt, participations, Instant.now(clock));
+    }
+
+    FundingProgress calculateAt(FundingStatus currentStatus, long goalAmount, Instant deadlineAt,
+            Collection<FundingParticipation> participations, Instant now) {
+        return calculate(currentStatus, goalAmount, participations, !now.isBefore(deadlineAt));
     }
 
     /**
@@ -58,15 +63,12 @@ public class FundingProgressCalculator {
         Set<String> participantIds = new HashSet<>();
         for (FundingParticipation participation : participations) {
             switch (participation.depositStatus()) {
-                case CONFIRMED -> {
-                    confirmedAmount = Math.addExact(confirmedAmount, participation.amount());
-                    participantIds.add(participation.participantId());
-                }
-                case PENDING -> {
-                    pendingAmount = Math.addExact(pendingAmount, participation.amount());
-                    participantIds.add(participation.participantId());
-                }
+                case CONFIRMED -> confirmedAmount = Math.addExact(confirmedAmount, participation.amount());
+                case PENDING -> pendingAmount = Math.addExact(pendingAmount, participation.amount());
                 case UNPAID, MESSAGE_ONLY -> { }
+            }
+            if (participation.countsAsParticipant()) {
+                participantIds.add(participation.participantId());
             }
         }
 
@@ -76,7 +78,7 @@ public class FundingProgressCalculator {
                 .divide(BigDecimal.valueOf(goalAmount), 0, RoundingMode.FLOOR).longValueExact();
         FundingStatus status = resolveStatus(currentStatus, shortfallAmount, availableAmount, deadlineReached);
         return new FundingProgress(status, confirmedAmount, achievementRate, availableAmount, shortfallAmount,
-                participantIds.size());
+                participantIds.size(), pendingAmount);
     }
 
     private static FundingStatus resolveStatus(

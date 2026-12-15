@@ -11,6 +11,7 @@ import java.util.List;
 import kr.moadream.common.CommonConfig;
 import kr.moadream.common.crypto.EncryptedStringConverter;
 import kr.moadream.common.persistence.BaseEntity;
+import kr.moadream.funding.application.port.inbound.FundingParticipationUseCase.TransferGuide;
 import kr.moadream.funding.application.port.inbound.OpenFundingUseCase.Result;
 import kr.moadream.funding.application.port.inbound.ReadAdminFundingUseCase.Item;
 import kr.moadream.funding.application.port.outbound.AdminFundingPort;
@@ -18,6 +19,7 @@ import kr.moadream.funding.application.port.outbound.FundingCancellationPort.Tar
 import kr.moadream.funding.application.port.outbound.FundingExtensionPort;
 import kr.moadream.funding.application.port.outbound.FundingOpeningPort.Draft;
 import kr.moadream.funding.application.port.outbound.FundingOpeningPort.Opened;
+import kr.moadream.funding.application.port.outbound.FundingParticipationPort;
 import kr.moadream.funding.domain.FundingStatus;
 import kr.moadream.funding.domain.FundingType;
 
@@ -72,6 +74,18 @@ class FundingJpaEntity extends BaseEntity {
 
     Result result() {
         return new Result(getId(), participationCode, recipientName);
+    }
+
+    FundingParticipationPort.Target participationTarget() {
+        return new FundingParticipationPort.Target(ownerId, recipientName, status, goalAmount, deadlineAt);
+    }
+
+    String bankCode() {
+        return bankCode;
+    }
+
+    TransferGuide transferGuide(String bankName, long amount) {
+        return new TransferGuide(bankCode, bankName, accountNumber, holderName, amount);
     }
 
     Target cancellationTarget() {

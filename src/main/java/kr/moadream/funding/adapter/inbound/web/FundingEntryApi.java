@@ -12,8 +12,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Tag(name = "펀딩 입장", description = "공유 링크(/f/{fundingId})와 참여코드로 펀딩에 들어온다. "
-        + "실제 입장 연동 전까지 실제 서버는 로그인하면 404(NOT_FOUND)를 준다"
-        + "(로그인하지 않으면 401, 요청 형식이 틀리면 400). mock 서버는 정해진 입력값으로 화면 분기를 보여 준다.")
+        + "실제 서버는 저장된 펀딩과 참여 내역을 조회해 상태를 계산한다. "
+        + "mock 서버는 정해진 입력값으로 화면 분기를 보여 준다.")
 @RequestMapping("/v1/fundings")
 public interface FundingEntryApi {
 
@@ -28,7 +28,7 @@ public interface FundingEntryApi {
                     + "이때 fundingId, role, status 는 모두 null 이라 응답이 요청한 ID와 상관없이 같다. "
                     + "A04에서 코드를 보낼 때 fundingId 는 링크 주소의 값을 쓴다.\n\n"
                     + "role: OWNER 면 모금 현황(D01)으로 갈 수 있다. GUEST 는 그 밖의 회원이다.\n\n"
-                    + "mock 서버: Mock0Fund001 은 내가 연 진행 중 펀딩(OWNER, DETAIL), Mock0Fund002 는 진행 중(DETAIL), "
+                    + "mock 서버: Mock0Fund001 은 내가 연 진행 중 펀딩(OWNER, DETAIL), Mock0Fund002·Mock0Fund015 는 진행 중(DETAIL), "
                     + "Mock0Fund012 는 참여 마감(PARTICIPATION_CLOSED), Mock0Fund006 은 목표 달성(ENDED_DETAIL), "
                     + "Mock0Fund003(달성)·Mock0Fund004(실패)·Mock0Fund005(취소)는 내가 연 끝난 펀딩(OWNER, ENDED_DETAIL), "
                     + "Mock0Fund013(내 위시)·Mock0Fund014(친구 몰래)는 개설 mock 으로 막 연 펀딩(OWNER, DETAIL), "
@@ -41,7 +41,7 @@ public interface FundingEntryApi {
                     + Policy.PARTICIPATION_CODE_LENGTH + "자리이고 대소문자를 가리지 않는다(서버가 대문자로 바꾼다). "
                     + "공유 링크에서 A04로 왔으면 fundingId 에 그 링크의 펀딩 ID를 넣는다. "
                     + "그러면 코드가 그 펀딩의 것일 때만 맞힌 것으로 본다.\n\n"
-                    + "맞히면 친구 몰래 펀딩의 접근 권한이 남아, 다음에 같은 링크로 오면 코드를 다시 묻지 않는다. "
+                    + "최종 종료 전 코드를 맞히면 친구 몰래 펀딩의 열람 권한이 남아, 같은 링크에서 코드를 다시 묻지 않는다. "
                     + "result: DETAIL 펀딩 상세(E01), PARTICIPATION_CLOSED 확인 대기 합계로 참여 마감(E01-A2), "
                     + "CLOSED 목표 달성·실패·취소로 마감 안내(S-2). role 이 OWNER 면 모금 현황(D01)으로 갈 수 있다.\n\n"
                     + "틀리면 400 PARTICIPATION_CODE_INVALID(A04-E)다. 형식이 틀린 값, 없는 코드, 링크의 펀딩과 다른 코드를 "

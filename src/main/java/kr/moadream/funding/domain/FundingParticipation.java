@@ -13,6 +13,10 @@ public record FundingParticipation(String participantId, long amount, DepositSta
         }
     }
 
+    public boolean countsAsParticipant() {
+        return depositStatus == DepositStatus.PENDING || depositStatus == DepositStatus.CONFIRMED;
+    }
+
     public enum DepositStatus {
         PENDING,
         CONFIRMED,
