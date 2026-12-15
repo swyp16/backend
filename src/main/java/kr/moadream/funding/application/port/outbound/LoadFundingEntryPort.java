@@ -2,7 +2,7 @@ package kr.moadream.funding.application.port.outbound;
 
 import java.util.Optional;
 
-/** 14-58 펀딩 저장 구조가 구현한다. 아직 구현이 없다. */
+/** 펀딩 입장에 필요한 저장 데이터를 조회한다. */
 public interface LoadFundingEntryPort {
 
     Optional<FundingEntrySnapshot> findById(String fundingId);

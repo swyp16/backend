@@ -1,12 +1,12 @@
 package kr.moadream.funding.application.port.outbound;
 
-/**
- * 친구 몰래 펀딩의 회원별 접근 권한. 참여 내역과 따로 남긴다. 14-58 펀딩 테이블이 생기면 구현한다(아직 구현이 없다).
- */
+/** 친구 몰래 펀딩의 회원별 열람 권한을 관리한다. */
 public interface FundingAccessPort {
 
     boolean hasAccess(String memberId, String fundingId);
 
-    /** 이미 있으면 아무것도 하지 않는다. 동시에 불려도 한 행만 남는다. */
+    /** 활성 회원 행을 잠근 트랜잭션에서 호출한다. 이미 권한이 있으면 기존 행을 유지한다. */
     void grant(String memberId, String fundingId);
+
+    void deleteAllOfMember(String memberId);
 }
