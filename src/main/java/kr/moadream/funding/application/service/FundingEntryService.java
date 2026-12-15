@@ -3,11 +3,13 @@ package kr.moadream.funding.application.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
+import kr.moadream.common.NotFoundException;
 import kr.moadream.funding.application.port.inbound.CodeEntryView;
 import kr.moadream.funding.application.port.inbound.EnterFundingLinkUseCase;
 import kr.moadream.funding.application.port.inbound.LinkEntryView;
 import kr.moadream.funding.application.port.inbound.ParticipationCodeInvalidException;
 import kr.moadream.funding.application.port.inbound.ParticipationCodeLockedException;
+import kr.moadream.funding.application.port.inbound.RequireFundingViewAccessQuery;
 import kr.moadream.funding.application.port.inbound.SubmitParticipationCodeUseCase;
 import kr.moadream.funding.application.port.outbound.FundingAccessPort;
 import kr.moadream.funding.application.port.outbound.FundingEntrySnapshot;
@@ -22,15 +24,13 @@ import kr.moadream.funding.domain.ParticipationCode;
 import kr.moadream.funding.domain.ParticipationCodeAttempt;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
 import kr.moadream.member.application.port.inbound.MemberNotFoundException;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 공유 링크와 참여코드로 펀딩에 들어온다(14-52).
- *
- * <p>{@link LoadFundingEntryPort}와 {@link FundingAccessPort} 연동 및 실제 입장 API 활성화는 후속 작업이다.
- */
+@Service
 @Transactional
-class FundingEntryService implements EnterFundingLinkUseCase, SubmitParticipationCodeUseCase {
+class FundingEntryService implements EnterFundingLinkUseCase, SubmitParticipationCodeUseCase,
+        RequireFundingViewAccessQuery {
 
     private final LoadFundingEntryPort fundings;
     private final FundingAccessPort accesses;
@@ -53,18 +53,27 @@ class FundingEntryService implements EnterFundingLinkUseCase, SubmitParticipatio
     @Override
     @Transactional(readOnly = true)
     public LinkEntryView enter(String memberId, String fundingId) {
-        Optional<FundingEntrySnapshot> found = fundings.findById(fundingId);
-        if (found.isEmpty()) {
-            return LinkEntryView.CODE_REQUIRED;
-        }
-        FundingEntrySnapshot funding = found.get();
-        FundingRole role = roleOf(memberId, funding);
-        if (role != FundingRole.OWNER && funding.type() == FundingType.SURPRISE
-                && !accesses.hasAccess(memberId, funding.id())) {
-            return LinkEntryView.CODE_REQUIRED;
-        }
-        FundingStatus status = statusOf(funding);
-        return new LinkEntryView(funding.id(), LinkEntryResult.of(status), role, status);
+        return findViewableFunding(memberId, fundingId)
+                .map(funding -> {
+                    FundingStatus status = statusOf(funding);
+                    return new LinkEntryView(funding.id(), LinkEntryResult.of(status), roleOf(memberId, funding), status);
+                })
+                .orElse(LinkEntryView.CODE_REQUIRED);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FundingRole requireViewAccess(String memberId, String fundingId) {
+        return findViewableFunding(memberId, fundingId)
+                .map(funding -> roleOf(memberId, funding))
+                .orElseThrow(NotFoundException::new);
+    }
+
+    private Optional<FundingEntrySnapshot> findViewableFunding(String memberId, String fundingId) {
+        return fundings.findById(fundingId)
+                .filter(funding -> funding.type() == FundingType.MY_WISH
+                        || roleOf(memberId, funding) == FundingRole.OWNER
+                        || accesses.hasAccess(memberId, funding.id()));
     }
 
     /**
