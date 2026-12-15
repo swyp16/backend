@@ -59,6 +59,14 @@ class MemberService implements JoinMemberUseCase, GetMemberQuery, LockMemberUseC
     }
 
     @Override
+    public String displayName(String memberId) {
+        return loadMember.findById(memberId)
+                .map(member -> member.name().value())
+                .orElseThrow(MemberNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public MemberProfile getMe(String memberId) {
         return loadMember.findById(memberId)
                 .filter(member -> !member.isWithdrawn())

@@ -13,7 +13,7 @@ import kr.moadream.funding.domain.FundingParticipation;
 import kr.moadream.funding.domain.FundingStatus;
 import kr.moadream.funding.domain.FundingType;
 
-/** 14-58 펀딩 저장 구조 대신 쓰는 메모리 포트. 포트 계약(코드는 대문자, 권한 부여는 멱등)을 그대로 따른다. */
+/** 입장 서비스 단위 테스트의 메모리 포트. */
 final class FakeFundingEntryPorts implements LoadFundingEntryPort, FundingAccessPort {
 
     private final Map<String, FundingEntrySnapshot> byId = new ConcurrentHashMap<>();
@@ -48,6 +48,11 @@ final class FakeFundingEntryPorts implements LoadFundingEntryPort, FundingAccess
     @Override
     public void grant(String memberId, String fundingId) {
         accesses.add(memberId + "/" + fundingId);
+    }
+
+    @Override
+    public void deleteAllOfMember(String memberId) {
+        accesses.removeIf(access -> access.startsWith(memberId + "/"));
     }
 
     Set<String> accesses() {
