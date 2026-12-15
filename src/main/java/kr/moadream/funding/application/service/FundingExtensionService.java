@@ -1,13 +1,13 @@
 package kr.moadream.funding.application.service;
 
 import java.time.LocalDate;
-import java.util.List;
 import kr.moadream.common.NotFoundException;
 import kr.moadream.common.Policy;
 import kr.moadream.funding.application.port.inbound.ExtendFundingUseCase;
 import kr.moadream.funding.application.port.inbound.FundingExtensionException;
 import kr.moadream.funding.application.port.outbound.FundingExtensionPort;
 import kr.moadream.funding.application.port.outbound.FundingExtensionPort.Target;
+import kr.moadream.funding.application.port.outbound.FundingParticipationPort;
 import kr.moadream.funding.domain.FundingStatus;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
 import kr.moadream.member.application.port.inbound.MemberNotFoundException;
@@ -18,14 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 class FundingExtensionService implements ExtendFundingUseCase {
 
     private final FundingExtensionPort fundings;
+    private final FundingParticipationPort participations;
     private final LockMemberUseCase lockMember;
     private final FundingProgressCalculator progress;
 
     FundingExtensionService(FundingExtensionPort fundings, LockMemberUseCase lockMember,
-            FundingProgressCalculator progress) {
+            FundingProgressCalculator progress, FundingParticipationPort participations) {
         this.fundings = fundings;
         this.lockMember = lockMember;
         this.progress = progress;
+        this.participations = participations;
     }
 
     /**
@@ -50,9 +52,8 @@ class FundingExtensionService implements ExtendFundingUseCase {
                 && funding.endDate().minus(Policy.FUNDING_EXTENSION_PERIOD).equals(currentEndDate)) {
             return new Result(fundingId, currentEndDate, funding.endDate(), remaining(funding.extensionCount()));
         }
-        // 참여 테이블(14-65)이 생기면 참여 내역을 넘겨 참여 마감·달성까지 계산한다. 지금은 참여가 없어 마감만 판단한다.
         FundingStatus status = progress.calculate(funding.storedStatus(), funding.goalAmount(),
-                funding.deadlineAt(), List.of()).status();
+                funding.deadlineAt(), participations.findAll(fundingId)).status();
         if (status != FundingStatus.IN_PROGRESS || !funding.endDate().equals(currentEndDate)) {
             throw FundingExtensionException.notAllowed();
         }

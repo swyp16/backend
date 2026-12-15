@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @Tag(name = "펀딩 입장", description = "공유 링크(/f/{fundingId})와 참여코드로 펀딩에 들어온다. "
-        + "실제 서버는 저장된 펀딩을 조회한다. 참여 내역 저장 연동 전까지 참여 금액은 0원으로 계산한다. "
+        + "실제 서버는 저장된 펀딩과 참여 내역을 조회해 상태를 계산한다. "
         + "mock 서버는 정해진 입력값으로 화면 분기를 보여 준다.")
 @RequestMapping("/v1/fundings")
 public interface FundingEntryApi {
@@ -28,7 +28,7 @@ public interface FundingEntryApi {
                     + "이때 fundingId, role, status 는 모두 null 이라 응답이 요청한 ID와 상관없이 같다. "
                     + "A04에서 코드를 보낼 때 fundingId 는 링크 주소의 값을 쓴다.\n\n"
                     + "role: OWNER 면 모금 현황(D01)으로 갈 수 있다. GUEST 는 그 밖의 회원이다.\n\n"
-                    + "mock 서버: Mock0Fund001 은 내가 연 진행 중 펀딩(OWNER, DETAIL), Mock0Fund002 는 진행 중(DETAIL), "
+                    + "mock 서버: Mock0Fund001 은 내가 연 진행 중 펀딩(OWNER, DETAIL), Mock0Fund002·Mock0Fund015 는 진행 중(DETAIL), "
                     + "Mock0Fund012 는 참여 마감(PARTICIPATION_CLOSED), Mock0Fund006 은 목표 달성(ENDED_DETAIL), "
                     + "Mock0Fund003(달성)·Mock0Fund004(실패)·Mock0Fund005(취소)는 내가 연 끝난 펀딩(OWNER, ENDED_DETAIL), "
                     + "Mock0Fund013(내 위시)·Mock0Fund014(친구 몰래)는 개설 mock 으로 막 연 펀딩(OWNER, DETAIL), "

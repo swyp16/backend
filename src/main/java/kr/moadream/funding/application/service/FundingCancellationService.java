@@ -2,12 +2,12 @@ package kr.moadream.funding.application.service;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import kr.moadream.common.NotFoundException;
 import kr.moadream.funding.application.port.inbound.CancelFundingUseCase;
 import kr.moadream.funding.application.port.inbound.FundingCancelNotAllowedException;
 import kr.moadream.funding.application.port.outbound.FundingCancellationPort;
 import kr.moadream.funding.application.port.outbound.FundingCancellationPort.Target;
+import kr.moadream.funding.application.port.outbound.FundingParticipationPort;
 import kr.moadream.funding.domain.FundingStatus;
 import kr.moadream.member.application.port.inbound.LockMemberUseCase;
 import kr.moadream.member.application.port.inbound.MemberNotFoundException;
@@ -18,15 +18,17 @@ import org.springframework.transaction.annotation.Transactional;
 class FundingCancellationService implements CancelFundingUseCase {
 
     private final FundingCancellationPort fundings;
+    private final FundingParticipationPort participations;
     private final LockMemberUseCase lockMember;
     private final FundingProgressCalculator progress;
     private final Clock clock;
 
     FundingCancellationService(FundingCancellationPort fundings, LockMemberUseCase lockMember,
-            FundingProgressCalculator progress, Clock clock) {
+            FundingProgressCalculator progress, Clock clock, FundingParticipationPort participations) {
         this.fundings = fundings;
         this.lockMember = lockMember;
         this.progress = progress;
+        this.participations = participations;
         this.clock = clock;
     }
 
@@ -47,13 +49,15 @@ class FundingCancellationService implements CancelFundingUseCase {
         if (funding.storedStatus() == FundingStatus.CANCELED) {
             return new Result(fundingId, funding.canceledAt());
         }
-        // 참여 테이블(14-65)이 생기면 참여 내역을 넘겨 달성 여부까지 계산한다. 지금은 참여가 없어 마감만 판단한다.
-        FundingStatus status = progress.calculate(funding.storedStatus(), funding.goalAmount(),
-                funding.deadlineAt(), List.of()).status();
+        Instant now = Instant.now(clock);
+        if (!now.isBefore(funding.deadlineAt())) {
+            throw new FundingCancelNotAllowedException();
+        }
+        FundingStatus status = progress.calculateAt(funding.storedStatus(), funding.goalAmount(),
+                funding.deadlineAt(), participations.findAll(fundingId), now).status();
         if (status.isFinal()) {
             throw new FundingCancelNotAllowedException();
         }
-        Instant now = Instant.now(clock);
         fundings.cancel(fundingId, now);
         return new Result(fundingId, now);
     }

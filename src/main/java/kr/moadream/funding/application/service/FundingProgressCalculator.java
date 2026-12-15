@@ -30,7 +30,12 @@ public class FundingProgressCalculator {
     public FundingProgress calculate(
             FundingStatus currentStatus, long goalAmount, Instant deadlineAt,
             Collection<FundingParticipation> participations) {
-        return calculate(currentStatus, goalAmount, participations, !Instant.now(clock).isBefore(deadlineAt));
+        return calculateAt(currentStatus, goalAmount, deadlineAt, participations, Instant.now(clock));
+    }
+
+    FundingProgress calculateAt(FundingStatus currentStatus, long goalAmount, Instant deadlineAt,
+            Collection<FundingParticipation> participations, Instant now) {
+        return calculate(currentStatus, goalAmount, participations, !now.isBefore(deadlineAt));
     }
 
     /**
